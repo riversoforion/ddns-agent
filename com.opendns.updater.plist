@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+    "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.opendns.updater</string>
+
+    <key>Program</key>
+    <string>/usr/local/bin/opendns-updater-launch.sh</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/opendns-updater-launch.sh</string>
+    </array>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>KeepAlive</key>
+    <true/>
+
+    <!-- Prevent tight restart loops if the wrapper exits immediately -->
+    <key>ThrottleInterval</key>
+    <integer>10</integer>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/opendns-updater.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>/var/log/opendns-updater.error.log</string>
+</dict>
+</plist>
