@@ -5,25 +5,21 @@
 set -e
 
 PLIST_LABEL="com.opendns.updater"
-PLIST_DEST="/Library/LaunchDaemons/${PLIST_LABEL}.plist"
-LAUNCHER="/usr/local/bin/opendns-updater-launch.sh"
-CONFIG_DIR="/etc/opendns-updater"
-NEWSYSLOG_CONF="/etc/newsyslog.d/opendns-updater.conf"
+PLIST_DEST="${HOME}/Library/LaunchAgents/${PLIST_LABEL}.plist"
+SUPPORT_DIR="${HOME}/Library/Application Support/opendns-updater"
+APP_BUNDLE="${SUPPORT_DIR}/OpenDNS Updater.app"
+LOG_DIR="${HOME}/Library/Logs/opendns-updater"
 IMAGE_NAME="opendns-updater:latest"
 CONTAINER_UNINSTALLER="/usr/local/bin/uninstall-container.sh"
 
 log() { printf '[uninstall] %s\n' "$*"; }
 
-# --- Pre-authenticate sudo ---
-log "Some steps require administrator privileges. You may be prompted for your password."
-sudo -v
-
-# --- 1. Stop and unload the LaunchDaemon ---
-if sudo launchctl print "system/$PLIST_LABEL" >/dev/null 2>&1; then
-    log "Stopping daemon..."
-    sudo launchctl bootout "system/$PLIST_LABEL" 2>/dev/null || true
+# --- 1. Unload the LaunchAgent ---
+if launchctl print "gui/$(id -u)/${PLIST_LABEL}" >/dev/null 2>&1; then
+    log "Stopping agent..."
+    launchctl bootout "gui/$(id -u)/${PLIST_LABEL}" 2>/dev/null || true
 else
-    log "Daemon not loaded — skipping."
+    log "Agent not loaded — skipping."
 fi
 
 # --- 2. Remove the container (if running) and image ---
@@ -35,25 +31,29 @@ if command -v container >/dev/null 2>&1; then
     fi
 fi
 
-# --- 3. Remove installed files ---
-for path in "$PLIST_DEST" "$LAUNCHER" "$NEWSYSLOG_CONF"; do
-    if [ -e "$path" ]; then
-        log "Removing $path..."
-        sudo rm -f "$path"
-    fi
-done
+# --- 3. Remove plist ---
+rm -f "$PLIST_DEST"
+log "Removed plist."
 
-# --- 4. Remove log files ---
-sudo rm -f /var/log/opendns-updater.log /var/log/opendns-updater.error.log
-log "Removed log files."
-
-# --- 5. Remove config directory (contains credentials) ---
-if [ -d "$CONFIG_DIR" ]; then
-    log "Removing $CONFIG_DIR (contains credentials)..."
-    sudo rm -rf "$CONFIG_DIR"
+# --- 4. Remove support directory (contains config and launcher) ---
+if [ -d "$SUPPORT_DIR" ]; then
+    log "Removing $SUPPORT_DIR (contains config and launcher)..."
+    rm -rf "$SUPPORT_DIR"
 fi
 
-# --- 6. Optionally uninstall the container CLI ---
+# --- 5. Remove log directory ---
+if [ -d "$LOG_DIR" ]; then
+    log "Removing $LOG_DIR..."
+    rm -rf "$LOG_DIR"
+fi
+
+# --- 6. Remove builder shim exports directory ---
+if [ -d "/var/lib/container-builder-shim/exports" ]; then
+    log "Removing /var/lib/container-builder-shim/exports..."
+    sudo rm -rf "/var/lib/container-builder-shim/exports"
+fi
+
+# --- 7. Optionally uninstall the container CLI ---
 log ""
 printf '[uninstall] Uninstall the container CLI as well? [y/N] '
 read -r answer

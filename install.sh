@@ -7,11 +7,14 @@ set -e
 
 PLIST_LABEL="com.opendns.updater"
 PLIST_SRC="$(cd "$(dirname "$0")" && pwd)/com.opendns.updater.plist"
-PLIST_DEST="/Library/LaunchDaemons/${PLIST_LABEL}.plist"
-CONFIG_DIR="/etc/opendns-updater"
+PLIST_DEST="${HOME}/Library/LaunchAgents/${PLIST_LABEL}.plist"
+CONFIG_DIR="${HOME}/Library/Application Support/opendns-updater"
 CONFIG_FILE="${CONFIG_DIR}/config"
 CONFIG_EXAMPLE="$(cd "$(dirname "$0")" && pwd)/config.example"
-LAUNCHER_DEST="/usr/local/bin/opendns-updater-launch.sh"
+SUPPORT_DIR="${HOME}/Library/Application Support/opendns-updater"
+APP_BUNDLE="${SUPPORT_DIR}/OpenDNS Updater.app"
+LAUNCH_SCRIPT="${APP_BUNDLE}/Contents/MacOS/opendns-updater-launch"
+LOG_DIR="${HOME}/Library/Logs/opendns-updater"
 IMAGE_NAME="opendns-updater:latest"
 PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
 CURRENT_USER="$(whoami)"
@@ -29,7 +32,7 @@ fi
 log "macOS $os_version — OK."
 
 # --- 2. Pre-authenticate sudo ---
-# Several steps below require administrator privileges.
+# Only a few steps below require administrator privileges.
 # Authenticating once here avoids repeated password prompts.
 log "Some steps require administrator privileges. You may be prompted for your password."
 sudo -v
@@ -106,10 +109,8 @@ else
 fi
 
 # --- 4. Start container system ---
-# --enable-kernel-install downloads the default kernel automatically if not present.
-# We check status first so we can treat "already running" as success.
 log "Starting container system..."
-if container system status 2>/dev/null | grep -q "running"; then
+if container system status >/dev/null 2>&1; then
     log "Container system already running."
 elif ! container system start; then
     die "container system start failed."
@@ -128,141 +129,82 @@ for dir in \
         mkdir -p "$dir"
     fi
 done
+if [ ! -d "/var/lib/container-builder-shim/exports" ]; then
+    log "Creating missing directory: /var/lib/container-builder-shim/exports"
+    sudo mkdir -p "/var/lib/container-builder-shim/exports"
+fi
+sudo chown "$CURRENT_USER" "/var/lib/container-builder-shim/exports"
 
-# Install the recommended kernel if one is not already configured.
+# Install the recommended kernel if one is not already present.
 # Must run after the kernels directory is created above.
-log "Installing recommended kernel..."
-if ! container system kernel set --recommended; then
-    die "Failed to install kernel. Try running: container system kernel set --recommended"
+if [ -z "$(ls -A "${CONTAINER_BASE}/kernels" 2>/dev/null)" ]; then
+    log "Installing recommended kernel..."
+    if ! container system kernel set --recommended; then
+        die "Failed to install kernel. Try running: container system kernel set --recommended"
+    fi
+else
+    log "Kernel already installed."
 fi
 
-# --- 5. Create config directory ---
-sudo install -d -m 700 "$CONFIG_DIR"
-sudo chown root:wheel "$CONFIG_DIR"
+# --- 5. Create support and log directories ---
+mkdir -p "$SUPPORT_DIR"
+mkdir -p "$LOG_DIR"
+mkdir -p "${HOME}/Library/LaunchAgents"
+mkdir -p "${APP_BUNDLE}/Contents/MacOS"
+cp "${PROJECT_DIR}/Info.plist" "${APP_BUNDLE}/Contents/Info.plist"
 
-# --- 6. Deploy config template if no config exists yet ---
+# --- 6. Deploy config if not already customized ---
 CONFIG_MISSING=0
 if [ ! -f "$CONFIG_FILE" ]; then
-    TMPCONF="$(mktemp)"
-    cp "$CONFIG_EXAMPLE" "$TMPCONF"
-    sudo mv "$TMPCONF" "$CONFIG_FILE"
-    sudo chmod 600 "$CONFIG_FILE"
-    sudo chown root:wheel "$CONFIG_FILE"
+    cp "$CONFIG_EXAMPLE" "$CONFIG_FILE"
+    chmod 600 "$CONFIG_FILE"
     CONFIG_MISSING=1
+elif grep -q "your@email.com" "$CONFIG_FILE"; then
+    CONFIG_MISSING=1
+fi
+if [ "$CONFIG_MISSING" = "1" ]; then
     log ""
     log "IMPORTANT: Edit $CONFIG_FILE with your OpenDNS credentials:"
     log "  OPENDNS_USERNAME, OPENDNS_PASSWORD, OPENDNS_NETWORK"
     log ""
 fi
 
-# --- 7. Write launcher wrapper script ---
-log "Installing launcher script to $LAUNCHER_DEST..."
-TMPLAUNCHER="$(mktemp)"
-cat > "$TMPLAUNCHER" << 'EOF'
-#!/bin/sh
-# opendns-updater-launch.sh
-# Invoked by the com.opendns.updater LaunchDaemon. Runs as root.
-
-set -e
-
-CONTAINER_NAME="opendns-updater"
-IMAGE_NAME="opendns-updater:latest"
-CONFIG_FILE="/etc/opendns-updater/config"
-# container commands must run as the user whose API server manages the images.
-# __CONTAINER_USER__ is substituted with the actual username by install.sh.
-RUN_AS="sudo -u __CONTAINER_USER__"
-
-log() {
-    printf '%s [opendns-launcher] %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$*"
-}
-
-# Verify config file is present
-if [ ! -f "$CONFIG_FILE" ]; then
-    log "ERROR: $CONFIG_FILE not found. Fill in credentials from config.example, then:"
-    log "  sudo launchctl bootstrap system /Library/LaunchDaemons/com.opendns.updater.plist"
-    exit 1
-fi
-
-# Wait for container system to be healthy (it may still be initializing at boot)
-log "Waiting for container system..."
-attempt=0
-max_attempts=12  # 12 * 5s = 60s max
-while [ $attempt -lt $max_attempts ]; do
-    if $RUN_AS container system status 2>/dev/null | grep -q "running" || \
-       $RUN_AS container system start --disable-kernel-install 2>/dev/null; then
-        log "Container system ready."
-        break
-    fi
-    attempt=$((attempt + 1))
-    log "Not ready yet (attempt $attempt/$max_attempts). Retrying in 5s..."
-    sleep 5
-done
-
-if [ $attempt -eq $max_attempts ]; then
-    log "ERROR: Container system did not become ready after 60s."
-    exit 1
-fi
-
-# Remove any stale container left from a previous crashed run
-$RUN_AS container rm --force "$CONTAINER_NAME" 2>/dev/null || true
-
-# Run the container in the foreground.
-# exec replaces this shell's PID so launchd supervises the container directly.
-log "Starting container..."
-exec $RUN_AS container run \
-    --name "$CONTAINER_NAME" \
-    --rm \
-    --dns 1.1.1.1 \
-    --dns 8.8.8.8 \
-    --env-file "$CONFIG_FILE" \
-    "$IMAGE_NAME"
-EOF
-# Substitute the real username into the placeholder
-sed -i '' "s/__CONTAINER_USER__/${CURRENT_USER}/g" "$TMPLAUNCHER"
-sudo mv "$TMPLAUNCHER" "$LAUNCHER_DEST"
-sudo chmod 755 "$LAUNCHER_DEST"
-sudo chown root:wheel "$LAUNCHER_DEST"
+# --- 7. Write launcher script ---
+log "Writing launcher script to $LAUNCH_SCRIPT..."
+sed "s|__CONFIG_FILE__|${CONFIG_FILE}|g" "${PROJECT_DIR}/launch.sh" > "$LAUNCH_SCRIPT"
+chmod 755 "$LAUNCH_SCRIPT"
 
 # --- 8. Build container image ---
 log "Building image '$IMAGE_NAME'..."
 container build --tag "$IMAGE_NAME" "$PROJECT_DIR"
 log "Image built."
 
-# --- 9. Install newsyslog rotation config ---
-# Rotates each log file daily, keeps 7 archives, compresses with gzip.
-NEWSYSLOG_CONF="/etc/newsyslog.d/opendns-updater.conf"
-log "Installing log rotation config to $NEWSYSLOG_CONF..."
-TMPNEWSYSLOG="$(mktemp)"
-cat > "$TMPNEWSYSLOG" << 'NEWSYSLOG_EOF'
-# logfile                           owner       mode  count  size  when  flags
-/var/log/opendns-updater.log        root:wheel  644   7      *     @T00  J
-/var/log/opendns-updater.error.log  root:wheel  644   7      *     @T00  J
-NEWSYSLOG_EOF
-sudo mv "$TMPNEWSYSLOG" "$NEWSYSLOG_CONF"
-sudo chmod 644 "$NEWSYSLOG_CONF"
-sudo chown root:wheel "$NEWSYSLOG_CONF"
+log "Stopping builder..."
+container builder stop 2>/dev/null || true
 
-# --- 10. Install and (optionally) load LaunchDaemon ---
-log "Installing LaunchDaemon plist..."
-sudo cp "$PLIST_SRC" "$PLIST_DEST"
-sudo chmod 644 "$PLIST_DEST"
-sudo chown root:wheel "$PLIST_DEST"
+# --- 9. Install LaunchAgent plist ---
+log "Installing LaunchAgent plist..."
+sed \
+    -e "s|__LAUNCH_SCRIPT__|${LAUNCH_SCRIPT}|g" \
+    -e "s|__LOG_DIR__|${LOG_DIR}|g" \
+    "$PLIST_SRC" > "$PLIST_DEST"
+chmod 644 "$PLIST_DEST"
 
 # Unload first if already loaded (handles re-installation)
-sudo launchctl bootout "system/$PLIST_LABEL" 2>/dev/null || true
+launchctl bootout "gui/$(id -u)/${PLIST_LABEL}" 2>/dev/null || true
 
 if [ "$CONFIG_MISSING" = "1" ]; then
     log ""
-    log "Daemon NOT loaded — credentials have not been configured yet."
+    log "Agent NOT loaded — credentials have not been configured yet."
     log "After editing $CONFIG_FILE, run:"
-    log "  sudo launchctl bootstrap system $PLIST_DEST"
+    log "  launchctl bootstrap gui/\$(id -u) $PLIST_DEST"
     log ""
 else
-    sudo launchctl bootstrap system "$PLIST_DEST"
-    log "Daemon loaded and running."
+    launchctl bootstrap "gui/$(id -u)" "$PLIST_DEST"
+    log "Agent loaded and running."
     log ""
-    log "Check status : sudo launchctl print system/$PLIST_LABEL"
-    log "Watch logs   : tail -f /var/log/opendns-updater.log"
+    log "Check status : launchctl print gui/$(id -u)/${PLIST_LABEL}"
+    log "Watch logs   : tail -f ${LOG_DIR}/updater.log"
 fi
 
 log "Installation complete."
