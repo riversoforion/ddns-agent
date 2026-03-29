@@ -5,6 +5,9 @@
 
 set -e
 
+# launchd provides a minimal PATH that excludes /usr/local/bin where container lives.
+export PATH="/usr/local/bin:/usr/bin:/bin"
+
 CONTAINER_NAME="opendns-updater"
 IMAGE_NAME="opendns-updater:latest"
 CONFIG_FILE="__CONFIG_FILE__"
