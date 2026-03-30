@@ -175,6 +175,8 @@ sed "s|__CONFIG_FILE__|${CONFIG_FILE}|g" "${PROJECT_DIR}/launch.sh" > "$LAUNCH_S
 chmod 755 "$LAUNCH_SCRIPT"
 
 # --- 8. Build container image ---
+log "Starting builder..."
+container builder start
 log "Building image '$IMAGE_NAME'..."
 container build --tag "$IMAGE_NAME" "$PROJECT_DIR"
 log "Image built."
@@ -191,7 +193,15 @@ sed \
 chmod 644 "$PLIST_DEST"
 
 # Unload first if already loaded (handles re-installation)
-launchctl bootout "gui/$(id -u)/${PLIST_LABEL}" 2>/dev/null || true
+if launchctl print "gui/$(id -u)/${PLIST_LABEL}" >/dev/null 2>&1; then
+    launchctl bootout "gui/$(id -u)/${PLIST_LABEL}" 2>/dev/null || true
+    attempt=0
+    while launchctl print "gui/$(id -u)/${PLIST_LABEL}" >/dev/null 2>&1; do
+        attempt=$((attempt + 1))
+        [ $attempt -ge 60 ] && { echo "ERROR: Agent did not stop in time." >&2; exit 1; }
+        sleep 0.5
+    done
+fi
 
 if [ "$CONFIG_MISSING" = "1" ]; then
     log ""
