@@ -6,17 +6,18 @@
 set -e
 
 PLIST_LABEL="com.opendns.updater"
-PLIST_SRC="$(cd "$(dirname "$0")" && pwd)/com.opendns.updater.plist"
+PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SRC_DIR="${PROJECT_DIR}/src"
+PLIST_SRC="${SRC_DIR}/com.opendns.updater.plist"
 PLIST_DEST="${HOME}/Library/LaunchAgents/${PLIST_LABEL}.plist"
 CONFIG_DIR="${HOME}/Library/Application Support/opendns-updater"
 CONFIG_FILE="${CONFIG_DIR}/config"
-CONFIG_EXAMPLE="$(cd "$(dirname "$0")" && pwd)/config.example"
+CONFIG_EXAMPLE="${SRC_DIR}/config.example"
 SUPPORT_DIR="${HOME}/Library/Application Support/opendns-updater"
 APP_BUNDLE="${SUPPORT_DIR}/OpenDNS Updater.app"
 LAUNCH_SCRIPT="${APP_BUNDLE}/Contents/MacOS/opendns-updater-launch"
 LOG_DIR="${HOME}/Library/Logs/opendns-updater"
 IMAGE_NAME="opendns-updater:latest"
-PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
 CURRENT_USER="$(whoami)"
 MIN_MACOS_MAJOR=26
 
@@ -151,7 +152,7 @@ mkdir -p "$SUPPORT_DIR"
 mkdir -p "$LOG_DIR"
 mkdir -p "${HOME}/Library/LaunchAgents"
 mkdir -p "${APP_BUNDLE}/Contents/MacOS"
-cp "${PROJECT_DIR}/Info.plist" "${APP_BUNDLE}/Contents/Info.plist"
+cp "${SRC_DIR}/Info.plist" "${APP_BUNDLE}/Contents/Info.plist"
 
 # --- 6. Deploy config if not already customized ---
 CONFIG_MISSING=0
@@ -171,14 +172,14 @@ fi
 
 # --- 7. Write launcher script ---
 log "Writing launcher script to $LAUNCH_SCRIPT..."
-sed "s|__CONFIG_FILE__|${CONFIG_FILE}|g" "${PROJECT_DIR}/launch.sh" > "$LAUNCH_SCRIPT"
+sed "s|__CONFIG_FILE__|${CONFIG_FILE}|g" "${SRC_DIR}/launch.sh" > "$LAUNCH_SCRIPT"
 chmod 755 "$LAUNCH_SCRIPT"
 
 # --- 8. Build container image ---
 log "Starting builder..."
 container builder start
 log "Building image '$IMAGE_NAME'..."
-container build --tag "$IMAGE_NAME" "$PROJECT_DIR"
+container build --tag "$IMAGE_NAME" "$SRC_DIR"
 log "Image built."
 
 log "Stopping builder..."
