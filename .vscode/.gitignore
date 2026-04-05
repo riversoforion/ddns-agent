@@ -1,0 +1,7 @@
+# Ignore everything in this directory...
+*
+# ...except the files we want to share
+!.gitignore
+!extensions.json
+!launch.json
+!tasks.json
