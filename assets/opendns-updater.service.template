@@ -1,0 +1,14 @@
+[Unit]
+Description=OpenDNS / Umbrella Dynamic Network Updater
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+ExecStart=__BINARY__ run
+Restart=on-failure
+RestartSec=10
+DynamicUser=yes
+
+[Install]
+WantedBy=multi-user.target
