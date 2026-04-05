@@ -17,3 +17,6 @@ $RECYCLE.BIN/
 
 # VS Code
 *.code-workspace
+
+# Claude Code
+.claude/settings.local.json
