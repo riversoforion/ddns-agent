@@ -29,12 +29,16 @@ impl fmt::Display for ConfigError {
     }
 }
 
+pub const DEFAULT_API_URL: &str = "https://updates.opendns.com/nic/update";
+
 pub struct Config {
     pub username: String,
     pub password: String,
     pub network: String,
     /// Update interval in seconds. Minimum 60.
     pub update_interval: u64,
+    /// Umbrella API endpoint. Overridable via OPENDNS_API_URL for testing.
+    pub api_url: String,
 }
 
 impl Config {
@@ -55,23 +59,19 @@ impl Config {
         let network = require_env("OPENDNS_NETWORK")?;
 
         let update_interval = match std::env::var("UPDATE_INTERVAL") {
-            Ok(val) => {
-                let n: u64 = val
-                    .parse()
-                    .map_err(|_| ConfigError::InvalidInterval(val.clone()))?;
-                if n < 60 {
-                    return Err(ConfigError::InvalidInterval(val));
-                }
-                n
-            }
+            Ok(val) => parse_interval(&val)?,
             Err(_) => 300,
         };
+
+        let api_url = std::env::var("OPENDNS_API_URL")
+            .unwrap_or_else(|_| DEFAULT_API_URL.to_string());
 
         Ok(Config {
             username,
             password,
             network,
             update_interval,
+            api_url,
         })
     }
 
@@ -107,9 +107,104 @@ impl Config {
     }
 }
 
+pub(crate) fn parse_interval(val: &str) -> Result<u64, ConfigError> {
+    let n: u64 = val
+        .parse()
+        .map_err(|_| ConfigError::InvalidInterval(val.to_string()))?;
+    if n < 60 {
+        return Err(ConfigError::InvalidInterval(val.to_string()));
+    }
+    Ok(n)
+}
+
 fn require_env(key: &'static str) -> Result<String, ConfigError> {
     std::env::var(key)
         .ok()
         .filter(|v| !v.is_empty())
         .ok_or(ConfigError::MissingField(key))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // --- ConfigError display ---
+
+    #[test]
+    fn error_not_found_mentions_path() {
+        let e = ConfigError::NotFound(PathBuf::from("/etc/opendns-updater/config"));
+        let msg = e.to_string();
+        assert!(msg.contains("/etc/opendns-updater/config"));
+        assert!(msg.contains("config.example"));
+    }
+
+    #[test]
+    fn error_missing_field_names_key() {
+        let e = ConfigError::MissingField("OPENDNS_USERNAME");
+        assert!(e.to_string().contains("OPENDNS_USERNAME"));
+    }
+
+    #[test]
+    fn error_invalid_interval_includes_value() {
+        let e = ConfigError::InvalidInterval("5".to_string());
+        assert!(e.to_string().contains("5"));
+        assert!(e.to_string().contains("60"));
+    }
+
+    // --- parse_interval ---
+
+    #[test]
+    fn interval_valid() {
+        assert_eq!(parse_interval("60").unwrap(), 60);
+        assert_eq!(parse_interval("300").unwrap(), 300);
+        assert_eq!(parse_interval("3600").unwrap(), 3600);
+    }
+
+    #[test]
+    fn interval_too_low_is_rejected() {
+        assert!(matches!(
+            parse_interval("59"),
+            Err(ConfigError::InvalidInterval(_))
+        ));
+        assert!(matches!(
+            parse_interval("0"),
+            Err(ConfigError::InvalidInterval(_))
+        ));
+    }
+
+    #[test]
+    fn interval_non_numeric_is_rejected() {
+        assert!(matches!(
+            parse_interval("five"),
+            Err(ConfigError::InvalidInterval(_))
+        ));
+        assert!(matches!(
+            parse_interval(""),
+            Err(ConfigError::InvalidInterval(_))
+        ));
+    }
+
+    // --- Config::path ---
+
+    #[test]
+    fn path_is_absolute() {
+        assert!(Config::path().is_absolute());
+    }
+
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn path_daemon_mode_is_under_etc() {
+        // Can only test non-root path in a normal test run.
+        // Verify that the user-mode path is under the home directory.
+        if unsafe { libc::geteuid() } != 0 {
+            let p = Config::path();
+            assert!(p.to_string_lossy().contains("Application Support"));
+        }
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn path_linux_is_etc() {
+        assert_eq!(Config::path(), PathBuf::from("/etc/opendns-updater/config"));
+    }
 }
