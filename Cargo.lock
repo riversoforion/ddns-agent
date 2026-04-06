@@ -799,6 +799,7 @@ dependencies = [
  "clap",
  "dirs-next",
  "dotenvy",
+ "libc",
  "reqwest",
  "sd-notify",
  "signal-hook",

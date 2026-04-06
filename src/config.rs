@@ -79,11 +79,16 @@ impl Config {
     pub fn path() -> PathBuf {
         #[cfg(target_os = "macos")]
         {
-            // LaunchAgent mode: per-user config under ~/Library/Application Support
-            let mut p = dirs_next::home_dir()
-                .expect("cannot determine home directory");
-            p.push("Library/Application Support/opendns-updater/config");
-            p
+            if unsafe { libc::geteuid() } == 0 {
+                // LaunchDaemon mode (running as root)
+                PathBuf::from("/etc/opendns-updater/config")
+            } else {
+                // LaunchAgent mode (running as logged-in user)
+                let mut p = dirs_next::home_dir()
+                    .expect("cannot determine home directory");
+                p.push("Library/Application Support/opendns-updater/config");
+                p
+            }
         }
         #[cfg(target_os = "linux")]
         {
