@@ -1,7 +1,7 @@
-pub fn install() {
+pub fn install() -> Result<(), Box<dyn std::error::Error>> {
     todo!()
 }
 
-pub fn uninstall() {
+pub fn uninstall() -> Result<(), Box<dyn std::error::Error>> {
     todo!()
 }

@@ -25,9 +25,13 @@ enum Commands {
 fn main() {
     let cli = Cli::parse();
     logging::init();
-    match cli.command {
+    let result = match cli.command {
         Commands::Run => updater::run(),
         Commands::Install => service::install(),
         Commands::Uninstall => service::uninstall(),
+    };
+    if let Err(e) = result {
+        eprintln!("error: {e}");
+        std::process::exit(1);
     }
 }

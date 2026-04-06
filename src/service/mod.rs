@@ -5,24 +5,24 @@ mod linux;
 #[cfg(target_os = "windows")]
 mod windows;
 
-pub fn install() {
+pub fn install() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
-    macos::install();
+    return macos::install();
     #[cfg(target_os = "linux")]
-    linux::install();
+    return linux::install();
     #[cfg(target_os = "windows")]
-    windows::install();
+    return windows::install();
     #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
     unimplemented!("unsupported platform");
 }
 
-pub fn uninstall() {
+pub fn uninstall() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
-    macos::uninstall();
+    return macos::uninstall();
     #[cfg(target_os = "linux")]
-    linux::uninstall();
+    return linux::uninstall();
     #[cfg(target_os = "windows")]
-    windows::uninstall();
+    return windows::uninstall();
     #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
     unimplemented!("unsupported platform");
 }
