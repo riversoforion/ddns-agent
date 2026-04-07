@@ -117,7 +117,7 @@ fn plist_path(mode: Mode) -> PathBuf {
             let mut p = dirs_next::home_dir().expect("cannot determine home directory");
             p.push(format!("Library/LaunchAgents/{LABEL}.plist"));
             p
-        }
+        },
         Mode::Daemon => PathBuf::from(format!("/Library/LaunchDaemons/{LABEL}.plist")),
     }
 }
@@ -128,7 +128,7 @@ fn log_dir(mode: Mode) -> PathBuf {
             let mut p = dirs_next::home_dir().expect("cannot determine home directory");
             p.push("Library/Logs/opendns-updater");
             p
-        }
+        },
         Mode::Daemon => PathBuf::from("/var/log/opendns-updater"),
     }
 }
@@ -145,7 +145,10 @@ fn current_binary() -> Result<PathBuf, Box<dyn std::error::Error>> {
 fn render_plist(binary: &PathBuf, log_dir: &PathBuf) -> String {
     PLIST_TEMPLATE
         .replace("__BINARY__", binary.to_str().unwrap_or("opendns-updater"))
-        .replace("__LOG_DIR__", log_dir.to_str().unwrap_or("/var/log/opendns-updater"))
+        .replace(
+            "__LOG_DIR__",
+            log_dir.to_str().unwrap_or("/var/log/opendns-updater"),
+        )
 }
 
 // ---------------------------------------------------------------------------

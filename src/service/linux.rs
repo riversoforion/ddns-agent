@@ -3,8 +3,7 @@ use std::process::Command;
 
 const UNIT_NAME: &str = "opendns-updater.service";
 const UNIT_DIR: &str = "/etc/systemd/system";
-const UNIT_TEMPLATE: &str =
-    include_str!("../../assets/opendns-updater.service.template");
+const UNIT_TEMPLATE: &str = include_str!("../../assets/opendns-updater.service.template");
 
 // ---------------------------------------------------------------------------
 // Public entry points

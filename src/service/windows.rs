@@ -38,7 +38,7 @@ pub fn install() -> Result<(), Box<dyn std::error::Error>> {
         // The SCM will invoke: <binary> --service
         launch_arguments: vec![OsString::from("--service")],
         dependencies: vec![],
-        account_name: None,  // LocalSystem
+        account_name: None, // LocalSystem
         account_password: None,
     };
 
@@ -51,10 +51,10 @@ pub fn install() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 pub fn uninstall() -> Result<(), Box<dyn std::error::Error>> {
-    let manager =
-        ServiceManager::local_computer(None::<&str>, ServiceManagerAccess::CONNECT)?;
+    let manager = ServiceManager::local_computer(None::<&str>, ServiceManagerAccess::CONNECT)?;
 
-    let service = manager.open_service(SERVICE_NAME, ServiceAccess::STOP | ServiceAccess::DELETE)?;
+    let service =
+        manager.open_service(SERVICE_NAME, ServiceAccess::STOP | ServiceAccess::DELETE)?;
 
     // Stop the service if it's running; ignore errors (may already be stopped).
     let _ = service.stop();
@@ -92,7 +92,7 @@ fn run_service() -> Result<(), Box<dyn std::error::Error>> {
             ServiceControl::Stop => {
                 stop_for_handler.store(true, Ordering::Relaxed);
                 ServiceControlHandlerResult::NoError
-            }
+            },
             ServiceControl::Interrogate => ServiceControlHandlerResult::NoError,
             _ => ServiceControlHandlerResult::NotImplemented,
         }

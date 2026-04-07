@@ -17,8 +17,7 @@ pub fn init() {
 
         fmt()
             .with_env_filter(
-                EnvFilter::try_from_default_env()
-                    .unwrap_or_else(|_| EnvFilter::new("info")),
+                EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
             )
             .with_target(false)
             .with_writer(std::io::stderr)
@@ -32,8 +31,8 @@ pub fn init() {
         use tracing_subscriber::EnvFilter;
 
         let log_dir = {
-            let base = std::env::var("PROGRAMDATA")
-                .unwrap_or_else(|_| r"C:\ProgramData".to_string());
+            let base =
+                std::env::var("PROGRAMDATA").unwrap_or_else(|_| r"C:\ProgramData".to_string());
             std::path::PathBuf::from(base)
                 .join("opendns-updater")
                 .join("logs")
@@ -43,8 +42,7 @@ pub fn init() {
 
         fmt()
             .with_env_filter(
-                EnvFilter::try_from_default_env()
-                    .unwrap_or_else(|_| EnvFilter::new("info")),
+                EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
             )
             .with_target(false)
             .with_writer(non_blocking)

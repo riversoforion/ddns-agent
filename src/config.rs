@@ -51,8 +51,7 @@ impl Config {
 
         // dotenvy::from_filename_override parses KEY=value, strips comments,
         // and injects into the process environment.
-        dotenvy::from_filename_override(&path)
-            .map_err(|e| ConfigError::Parse(e.to_string()))?;
+        dotenvy::from_filename_override(&path).map_err(|e| ConfigError::Parse(e.to_string()))?;
 
         let username = require_env("OPENDNS_USERNAME")?;
         let password = require_env("OPENDNS_PASSWORD")?;
@@ -63,8 +62,8 @@ impl Config {
             Err(_) => 300,
         };
 
-        let api_url = std::env::var("OPENDNS_API_URL")
-            .unwrap_or_else(|_| DEFAULT_API_URL.to_string());
+        let api_url =
+            std::env::var("OPENDNS_API_URL").unwrap_or_else(|_| DEFAULT_API_URL.to_string());
 
         Ok(Config {
             username,
@@ -84,8 +83,7 @@ impl Config {
                 PathBuf::from("/etc/opendns-updater/config")
             } else {
                 // LaunchAgent mode (running as logged-in user)
-                let mut p = dirs_next::home_dir()
-                    .expect("cannot determine home directory");
+                let mut p = dirs_next::home_dir().expect("cannot determine home directory");
                 p.push("Library/Application Support/opendns-updater/config");
                 p
             }
@@ -96,8 +94,8 @@ impl Config {
         }
         #[cfg(target_os = "windows")]
         {
-            let base = std::env::var("PROGRAMDATA")
-                .unwrap_or_else(|_| r"C:\ProgramData".to_string());
+            let base =
+                std::env::var("PROGRAMDATA").unwrap_or_else(|_| r"C:\ProgramData".to_string());
             PathBuf::from(base).join("opendns-updater").join("config")
         }
         #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]

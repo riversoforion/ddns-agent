@@ -7,7 +7,10 @@ use clap::{Parser, Subcommand};
 use service::Mode;
 
 #[derive(Parser)]
-#[command(name = "opendns-updater", about = "OpenDNS / Umbrella dynamic IP updater")]
+#[command(
+    name = "opendns-updater",
+    about = "OpenDNS / Umbrella dynamic IP updater"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
