@@ -6,9 +6,10 @@ use tracing::{error, info, warn};
 
 use crate::config::Config;
 
-pub fn run() -> Result<(), Box<dyn std::error::Error>> {
-    let config = Config::load()?;
+const ABUSE_BACKOFF_SECS: u64 = 3600;
+const FALLBACK_INTERVAL_SECS: u64 = 300;
 
+pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     // Set up a stop flag toggled by SIGTERM / SIGINT on Unix.
     let stop = Arc::new(AtomicBool::new(false));
 
@@ -22,33 +23,72 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         .timeout(Duration::from_secs(15))
         .build()?;
 
-    info!(
-        network = %config.network,
-        interval_secs = config.update_interval,
-        "starting"
-    );
+    // Tracks the last successfully loaded interval so we have a sensible sleep
+    // duration even when the config file is temporarily unreadable.
+    let mut fallback_interval = FALLBACK_INTERVAL_SECS;
 
     loop {
         if stop.load(Ordering::Relaxed) {
             break;
         }
 
-        match send_update(&client, &config) {
-            Ok(response) => handle_response(parse_response(&response), &config.network),
-            Err(e) => warn!("request failed: {e}; will retry next cycle"),
-        }
-
-        // Signal-aware sleep: wake up every second to check the stop flag.
-        for _ in 0..config.update_interval {
-            if stop.load(Ordering::Relaxed) {
-                break;
+        // Re-read config on every cycle so the operator can fix credentials,
+        // network label, or UPDATE_INTERVAL without restarting the service.
+        let config = match Config::load() {
+            Ok(c) => {
+                fallback_interval = c.update_interval;
+                c
             }
-            std::thread::sleep(Duration::from_secs(1));
+            Err(e) => {
+                error!("failed to load config: {e}; retrying in {fallback_interval}s");
+                signal_aware_sleep(fallback_interval, &stop);
+                continue;
+            }
+        };
+
+        info!(
+            network = %config.network,
+            interval_secs = config.update_interval,
+            "checking"
+        );
+
+        let outcome = match send_update(&client, &config) {
+            Ok(response) => parse_response(&response),
+            Err(e) => {
+                warn!("request failed: {e}; will retry next cycle");
+                signal_aware_sleep(config.update_interval, &stop);
+                continue;
+            }
+        };
+
+        handle_response(&outcome, &config.network);
+
+        // Abuse means we are updating too frequently. Back off for an hour so
+        // the flag has time to clear, then re-read config. If the operator has
+        // reduced UPDATE_INTERVAL in the meantime, normal operation resumes.
+        if outcome == UpdateOutcome::Abuse {
+            warn!(
+                backoff_secs = ABUSE_BACKOFF_SECS,
+                "entering backoff; reduce UPDATE_INTERVAL then service will resume automatically"
+            );
+            signal_aware_sleep(ABUSE_BACKOFF_SECS, &stop);
+        } else {
+            signal_aware_sleep(config.update_interval, &stop);
         }
     }
 
     info!("shutting down");
     Ok(())
+}
+
+/// Sleep for `secs` seconds, waking every second to check the stop flag.
+fn signal_aware_sleep(secs: u64, stop: &Arc<AtomicBool>) {
+    for _ in 0..secs {
+        if stop.load(Ordering::Relaxed) {
+            break;
+        }
+        std::thread::sleep(Duration::from_secs(1));
+    }
 }
 
 fn send_update(
@@ -91,7 +131,7 @@ pub(crate) fn parse_response(response: &str) -> UpdateOutcome {
     }
 }
 
-fn handle_response(outcome: UpdateOutcome, network: &str) {
+fn handle_response(outcome: &UpdateOutcome, network: &str) {
     match outcome {
         UpdateOutcome::Good(r) => info!("ok: {r}"),
         UpdateOutcome::BadAuth => {
@@ -115,13 +155,14 @@ fn handle_response(outcome: UpdateOutcome, network: &str) {
 mod tests {
     use super::*;
 
+    // --- parse_response ---
+
     #[test]
     fn good_prefix_variants() {
         assert_eq!(
             parse_response("good 1.2.3.4"),
             UpdateOutcome::Good("good 1.2.3.4".to_string())
         );
-        // bare "good" with no IP is also valid per the spec
         assert_eq!(
             parse_response("good"),
             UpdateOutcome::Good("good".to_string())
@@ -151,13 +192,28 @@ mod tests {
 
     #[test]
     fn good_does_not_match_unrelated_prefix() {
-        // "goodnight" should not parse as Good
         assert_eq!(
             parse_response("goodnight"),
             UpdateOutcome::Good("goodnight".to_string())
         );
-        // If we ever tighten the check, this test will catch the regression.
-        // For now the Umbrella API only returns "good <ip>" or "good", so
-        // starts_with("good") is a safe heuristic.
+    }
+
+    // --- signal_aware_sleep ---
+
+    #[test]
+    fn sleep_exits_immediately_when_stop_flag_set() {
+        let stop = Arc::new(AtomicBool::new(true));
+        let start = std::time::Instant::now();
+        signal_aware_sleep(60, &stop);
+        // Should return in well under 1 second since the flag is already set.
+        assert!(start.elapsed() < Duration::from_secs(1));
+    }
+
+    #[test]
+    fn sleep_runs_for_requested_duration() {
+        let stop = Arc::new(AtomicBool::new(false));
+        let start = std::time::Instant::now();
+        signal_aware_sleep(2, &stop);
+        assert!(start.elapsed() >= Duration::from_secs(2));
     }
 }
