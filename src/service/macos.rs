@@ -85,7 +85,7 @@ fn service_loaded(service_target: &str) -> bool {
         .unwrap_or(false)
 }
 
-fn bootstrap(domain: &str, plist_path: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
+fn bootstrap(domain: &str, plist_path: &std::path::Path) -> Result<(), Box<dyn std::error::Error>> {
     let status = Command::new("launchctl")
         .args(["bootstrap", domain, plist_path.to_str().unwrap()])
         .status()?;
@@ -95,7 +95,7 @@ fn bootstrap(domain: &str, plist_path: &PathBuf) -> Result<(), Box<dyn std::erro
     Ok(())
 }
 
-fn bootout(domain: &str, plist_path: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
+fn bootout(domain: &str, plist_path: &std::path::Path) -> Result<(), Box<dyn std::error::Error>> {
     // launchctl bootout can be passed the plist path or the service target;
     // passing the path is more reliable during reinstall.
     let status = Command::new("launchctl")
@@ -163,7 +163,7 @@ fn require_mode_privilege(mode: Mode) -> Result<(), Box<dyn std::error::Error>> 
 // File permissions
 // ---------------------------------------------------------------------------
 
-fn set_permissions(path: &PathBuf, mode: u32) -> Result<(), Box<dyn std::error::Error>> {
+fn set_permissions(path: &std::path::Path, mode: u32) -> Result<(), Box<dyn std::error::Error>> {
     use std::os::unix::fs::PermissionsExt;
     let perms = std::fs::Permissions::from_mode(mode);
     std::fs::set_permissions(path, perms)?;

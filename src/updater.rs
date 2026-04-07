@@ -19,6 +19,13 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         signal_hook::flag::register(signal_hook::consts::SIGINT, Arc::clone(&stop))?;
     }
 
+    run_loop(stop)
+}
+
+/// Run the update loop with a caller-supplied stop flag.
+///
+/// Used on Windows so the SCM stop handler can inject its own flag.
+pub(crate) fn run_loop(stop: Arc<AtomicBool>) -> Result<(), Box<dyn std::error::Error>> {
     let client = reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(15))
         .build()?;

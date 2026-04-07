@@ -36,6 +36,13 @@ pub fn install(mode: Mode) -> Result<(), Box<dyn std::error::Error>> {
     unimplemented!("unsupported platform");
 }
 
+/// On Windows, dispatch to the SCM service entry point.
+/// Called when the binary is invoked with `--service` by the SCM.
+#[cfg(target_os = "windows")]
+pub fn run_service_dispatcher() -> Result<(), Box<dyn std::error::Error>> {
+    windows::run_service_dispatcher()
+}
+
 pub fn uninstall(mode: Mode) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
     return macos::uninstall(mode);

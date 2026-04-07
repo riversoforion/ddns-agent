@@ -32,6 +32,18 @@ enum Commands {
 }
 
 fn main() {
+    // On Windows, the SCM invokes the binary with --service. Detect this before
+    // clap parses the arguments so the dispatcher can take over immediately.
+    #[cfg(target_os = "windows")]
+    if std::env::args().any(|a| a == "--service") {
+        logging::init();
+        if let Err(e) = service::run_service_dispatcher() {
+            eprintln!("error: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
+
     let cli = Cli::parse();
     logging::init();
     let result = match cli.command {
