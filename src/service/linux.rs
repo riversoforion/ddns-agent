@@ -76,7 +76,7 @@ fn current_binary() -> Result<PathBuf, Box<dyn std::error::Error>> {
     Ok(std::env::current_exe()?)
 }
 
-fn render_unit(binary: &PathBuf) -> String {
+fn render_unit(binary: &std::path::Path) -> String {
     UNIT_TEMPLATE.replace("__BINARY__", binary.to_str().unwrap_or("opendns-updater"))
 }
 

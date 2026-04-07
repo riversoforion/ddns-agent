@@ -92,7 +92,7 @@ fn run_service() -> Result<(), Box<dyn std::error::Error>> {
             ServiceControl::Stop => {
                 stop_for_handler.store(true, Ordering::Relaxed);
                 ServiceControlHandlerResult::NoError
-            },
+            }
             ServiceControl::Interrogate => ServiceControlHandlerResult::NoError,
             _ => ServiceControlHandlerResult::NotImplemented,
         }

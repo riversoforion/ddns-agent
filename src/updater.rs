@@ -45,12 +45,12 @@ pub(crate) fn run_loop(stop: Arc<AtomicBool>) -> Result<(), Box<dyn std::error::
             Ok(c) => {
                 fallback_interval = c.update_interval;
                 c
-            },
+            }
             Err(e) => {
                 error!("failed to load config: {e}; retrying in {fallback_interval}s");
                 signal_aware_sleep(fallback_interval, &stop);
                 continue;
-            },
+            }
         };
 
         info!(
@@ -65,7 +65,7 @@ pub(crate) fn run_loop(stop: Arc<AtomicBool>) -> Result<(), Box<dyn std::error::
                 warn!("request failed: {e}; will retry next cycle");
                 signal_aware_sleep(config.update_interval, &stop);
                 continue;
-            },
+            }
         };
 
         handle_response(&outcome, &config.network);
@@ -143,18 +143,18 @@ fn handle_response(outcome: &UpdateOutcome, network: &str) {
         UpdateOutcome::Good(r) => info!("ok: {r}"),
         UpdateOutcome::BadAuth => {
             error!("authentication failed — check OPENDNS_USERNAME and OPENDNS_PASSWORD")
-        },
+        }
         UpdateOutcome::NoHost => error!("network '{network}' not found in account"),
         UpdateOutcome::NotYours => {
             error!("network IP is managed by a different administrator")
-        },
+        }
         UpdateOutcome::Abuse => {
             error!("update requests flagged as abusive — reduce UPDATE_INTERVAL")
-        },
+        }
         UpdateOutcome::ServerError => warn!("umbrella server error; will retry next cycle"),
         UpdateOutcome::Unexpected(r) => {
             warn!("unexpected response: '{r}'; will retry next cycle")
-        },
+        }
     }
 }
 
