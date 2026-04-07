@@ -26,6 +26,8 @@ impl std::fmt::Display for Mode {
 pub fn install(mode: Mode) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
     return macos::install(mode);
+    #[cfg(not(target_os = "macos"))]
+    let _ = mode;
     #[cfg(target_os = "linux")]
     return linux::install();
     #[cfg(target_os = "windows")]
@@ -37,6 +39,8 @@ pub fn install(mode: Mode) -> Result<(), Box<dyn std::error::Error>> {
 pub fn uninstall(mode: Mode) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
     return macos::uninstall(mode);
+    #[cfg(not(target_os = "macos"))]
+    let _ = mode;
     #[cfg(target_os = "linux")]
     return linux::uninstall();
     #[cfg(target_os = "windows")]
