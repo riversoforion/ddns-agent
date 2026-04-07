@@ -4,6 +4,7 @@ mod service;
 mod updater;
 
 use clap::{Parser, Subcommand};
+use service::Mode;
 
 #[derive(Parser)]
 #[command(name = "opendns-updater", about = "OpenDNS / Umbrella dynamic IP updater")]
@@ -17,9 +18,17 @@ enum Commands {
     /// Run the update loop in the foreground
     Run,
     /// Register as a system service
-    Install,
+    Install {
+        /// Service mode (macOS only)
+        #[arg(long, value_enum, default_value_t = Mode::Agent)]
+        mode: Mode,
+    },
     /// Remove the system service registration
-    Uninstall,
+    Uninstall {
+        /// Service mode (macOS only)
+        #[arg(long, value_enum, default_value_t = Mode::Agent)]
+        mode: Mode,
+    },
 }
 
 fn main() {
@@ -27,8 +36,8 @@ fn main() {
     logging::init();
     let result = match cli.command {
         Commands::Run => updater::run(),
-        Commands::Install => service::install(),
-        Commands::Uninstall => service::uninstall(),
+        Commands::Install { mode } => service::install(mode),
+        Commands::Uninstall { mode } => service::uninstall(mode),
     };
     if let Err(e) = result {
         eprintln!("error: {e}");

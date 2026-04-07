@@ -5,9 +5,27 @@ mod linux;
 #[cfg(target_os = "windows")]
 mod windows;
 
-pub fn install() -> Result<(), Box<dyn std::error::Error>> {
+/// Service installation mode. Only meaningful on macOS; ignored on other platforms.
+#[derive(Debug, Clone, Copy, PartialEq, clap::ValueEnum)]
+pub enum Mode {
+    /// Install as a LaunchAgent (runs as the logged-in user).
+    Agent,
+    /// Install as a LaunchDaemon (runs as root at system boot).
+    Daemon,
+}
+
+impl std::fmt::Display for Mode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Mode::Agent => write!(f, "agent"),
+            Mode::Daemon => write!(f, "daemon"),
+        }
+    }
+}
+
+pub fn install(mode: Mode) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
-    return macos::install();
+    return macos::install(mode);
     #[cfg(target_os = "linux")]
     return linux::install();
     #[cfg(target_os = "windows")]
@@ -16,9 +34,9 @@ pub fn install() -> Result<(), Box<dyn std::error::Error>> {
     unimplemented!("unsupported platform");
 }
 
-pub fn uninstall() -> Result<(), Box<dyn std::error::Error>> {
+pub fn uninstall(mode: Mode) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
-    return macos::uninstall();
+    return macos::uninstall(mode);
     #[cfg(target_os = "linux")]
     return linux::uninstall();
     #[cfg(target_os = "windows")]
