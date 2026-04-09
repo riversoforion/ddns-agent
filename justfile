@@ -3,18 +3,17 @@
 #
 # Cross-compilation prerequisites (required for clippy-all / clippy-linux / clippy-windows):
 #
-#   Linux cross-compilers (via SergioBenitez/osxct tap):
-#     brew tap SergioBenitez/osxct
+#   Linux cross-compilers (via messense/macos-cross-toolchains tap):
+#     brew tap messense/macos-cross-toolchains
 #     brew install x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu
 #
-#   Windows cross-compiler (LLVM MinGW):
-#     brew install llvm-mingw
-#     (or: brew install mingw-w64 and adjust WINDOWS_CC below)
+#   Windows cross-compiler (MinGW-w64):
+#     brew install mingw-w64
 #
 # After installing, verify with: just setup-check
 
-# Compiler paths expected by the osxct tap
-linux_x86_cc    := "x86_64-unknown-linux-gnu-gcc"
+# Compiler paths expected by the messense/macos-cross-toolchains tap
+linux_x86_cc    := "x86_64-linux-gnu-gcc"
 linux_aarch64_cc := "aarch64-unknown-linux-gnu-gcc"
 windows_x86_cc  := "x86_64-w64-mingw32-gcc"
 

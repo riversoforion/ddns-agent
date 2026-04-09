@@ -1,5 +1,4 @@
 use std::ffi::OsString;
-use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
@@ -128,11 +127,3 @@ fn run_service() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-// ---------------------------------------------------------------------------
-// Path helper (exposed for use in logging::init on Windows)
-// ---------------------------------------------------------------------------
-
-pub fn log_dir() -> PathBuf {
-    let base = std::env::var("PROGRAMDATA").unwrap_or_else(|_| r"C:\ProgramData".to_string());
-    PathBuf::from(base).join(SERVICE_NAME).join("logs")
-}
