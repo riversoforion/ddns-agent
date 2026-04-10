@@ -6,10 +6,19 @@ mod updater;
 use clap::{Parser, Subcommand};
 use service::Mode;
 
+const VERSION: &str = concat!(
+    env!("CARGO_PKG_VERSION"),
+    "\ncommit: ",
+    env!("GIT_COMMIT_HASH"),
+    "\nbuilt:  ",
+    env!("BUILD_TIMESTAMP"),
+);
+
 #[derive(Parser)]
 #[command(
     name = "opendns-updater",
-    about = "OpenDNS / Umbrella dynamic IP updater"
+    about = "OpenDNS / Umbrella dynamic IP updater",
+    version = VERSION,
 )]
 struct Cli {
     #[command(subcommand)]
