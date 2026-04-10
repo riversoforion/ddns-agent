@@ -8,8 +8,9 @@ use service::Mode;
 
 const VERSION: &str = concat!(
     env!("CARGO_PKG_VERSION"),
-    "\ncommit: ",
-    env!("GIT_COMMIT_HASH"),
+    env!("VERSION_SUFFIX"),
+    "\n",
+    env!("VERSION_LABEL"),
     "\nbuilt:  ",
     env!("BUILD_TIMESTAMP"),
 );
