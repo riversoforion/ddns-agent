@@ -19,22 +19,32 @@ jobs:
           - target: x86_64-apple-darwin
             os: macos-latest
             binary: opendns-updater
+            archive: tar.gz
 
           - target: aarch64-apple-darwin
             os: macos-latest
             binary: opendns-updater
+            archive: tar.gz
 
           - target: x86_64-pc-windows-msvc
             os: windows-latest
             binary: opendns-updater.exe
+            archive: zip
+
+          - target: aarch64-pc-windows-msvc
+            os: windows-11-arm
+            binary: opendns-updater.exe
+            archive: zip
 
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
             binary: opendns-updater
+            archive: tar.gz
 
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-latest
             binary: opendns-updater
+            archive: tar.gz
             cross_linker: gcc-aarch64-linux-gnu
 
     steps:
@@ -68,7 +78,7 @@ jobs:
           mkdir "$STAGING"
           cp "target/${{ matrix.target }}/release/${{ matrix.binary }}" "$STAGING/"
           cp assets/config.example "$STAGING/"
-          if [[ "${{ matrix.os }}" == "windows-latest" ]]; then
+          if [[ "${{ matrix.archive }}" == "zip" ]]; then
             7z a "${STAGING}.zip" "$STAGING"
             echo "ASSET=${STAGING}.zip" >> "$GITHUB_ENV"
           else
