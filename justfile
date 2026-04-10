@@ -24,13 +24,13 @@ windows_x86_cc  := "x86_64-w64-mingw32-gcc"
 # Run all CI checks (fmt + clippy on all targets + native tests)
 ci: fmt clippy-all test
 
-# Check formatting
+# Check formatting (nightly required for unstable rustfmt options in rustfmt.toml)
 fmt:
-    cargo fmt --check
+    cargo +nightly fmt --check
 
 # Apply formatting
 fmt-fix:
-    cargo fmt
+    cargo +nightly fmt
 
 # Run tests (native target only)
 test:
