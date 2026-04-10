@@ -34,8 +34,8 @@ fn main() {
         println!("cargo:rustc-env=VERSION_LABEL=commit: {hash}");
     } else {
         // Local build: append -dev, show branch name instead of commit hash.
-        let branch = git(&["rev-parse", "--abbrev-ref", "HEAD"])
-            .unwrap_or_else(|| "unknown".to_string());
+        let branch =
+            git(&["rev-parse", "--abbrev-ref", "HEAD"]).unwrap_or_else(|| "unknown".to_string());
 
         println!("cargo:rustc-env=VERSION_SUFFIX=-dev");
         println!("cargo:rustc-env=VERSION_LABEL=branch: {branch}");
