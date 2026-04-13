@@ -177,3 +177,182 @@ Targets: `x86_64-apple-darwin`, `aarch64-apple-darwin`, `x86_64-pc-windows-msvc`
 4. On Linux: unit file installed, `systemctl status opendns-updater` shows `active (running)`
 5. GitHub Actions matrix build completes without errors on all 5 targets
 6. PR opened against `main` on GitHub
+
+---
+
+## Phase 2: Alpha Testing
+
+Download the release binary for each platform and work through these test cases before merging to `main`.
+
+### Platforms
+- **(A)** macOS / aarch64
+- **(B)** Linux / amd64
+- **(C)** Windows / amd64
+- **(D)** Windows / aarch64
+
+### 0. Setup — Config File
+
+Create a config file at the platform default path before running any service tests:
+
+| Platform | Path |
+|----------|------|
+| macOS (LaunchAgent) | `~/Library/Application Support/opendns-updater/config` |
+| macOS (LaunchDaemon) | `/etc/opendns-updater/config` |
+| Linux | `/etc/opendns-updater/config` |
+| Windows | `%PROGRAMDATA%\opendns-updater\config` |
+
+Minimum valid config:
+```
+OPENDNS_USERNAME=you@example.com
+OPENDNS_PASSWORD=yourpassword
+OPENDNS_NETWORK=YourNetworkLabel
+UPDATE_INTERVAL=300
+```
+
+`OPENDNS_NETWORK` is the label from the Umbrella dashboard under **Settings → Networks** — not a domain name.
+
+### 1. Version Flag
+
+| # | Steps | Expected | Platforms |
+|---|-------|----------|-----------|
+| 1.1 | `opendns-updater -V` | Prints version, commit, build timestamp; no `-dev` suffix on release builds | A B C D |
+| 1.2 | `opendns-updater --version` | Same as 1.1 | A B C D |
+| 1.3 | `opendns-updater --help` | Lists `-V, --version`; lists `run`, `install`, `uninstall` subcommands | A B C D |
+
+### 2. Config Validation
+
+| # | Setup | Steps | Expected | Platforms |
+|---|-------|-------|----------|-----------|
+| 2.1 | No config file | `opendns-updater run` | Error to stderr; shows expected config path | A B C D |
+| 2.2 | Config missing OPENDNS_USERNAME | `opendns-updater run` | Error: missing required field | A B C D |
+| 2.3 | Config missing OPENDNS_PASSWORD | `opendns-updater run` | Error: missing required field | A B C D |
+| 2.4 | Config missing OPENDNS_NETWORK | `opendns-updater run` | Error: missing required field | A B C D |
+| 2.5 | `UPDATE_INTERVAL=30` | `opendns-updater run` | Error: interval below 60s minimum | A B C D |
+| 2.6 | `UPDATE_INTERVAL=abc` | `opendns-updater run` | Error: invalid interval | A B C D |
+
+### 3. Foreground Run
+
+| # | Setup | Steps | Expected | Platforms |
+|---|-------|-------|----------|-----------|
+| 3.1 | Valid config | `opendns-updater run` | Starts loop; logs first update attempt to stderr | A B C D |
+| 3.2 | Valid config, correct credentials | Let run one cycle | Logs `good` response | A B C D |
+| 3.3 | Wrong password | `opendns-updater run` | Logs `badauth` warning; continues loop | A B C D |
+| 3.4 | Invalid network label | `opendns-updater run` | Logs `nohost` warning; continues loop | A B C D |
+| 3.5 | `UPDATE_INTERVAL=60` | Let run 2 cycles | Each cycle ~60s apart | A B C D |
+| 3.6 | Valid config | Ctrl-C / SIGINT while sleeping | Exits cleanly within ~1s | A B |
+| 3.7 | Valid config | `kill -TERM <pid>` | Exits cleanly within ~1s | A B |
+| 3.8 | Running with bad credentials | Fix credentials; wait one cycle | New credentials picked up without restart | A B C D |
+| 3.9 | `RUST_LOG=debug` set | `opendns-updater run` | Debug-level entries visible | A B |
+
+### 4. Service Installation — macOS (A only)
+
+**Agent mode (no sudo)**
+
+| # | Steps | Expected |
+|---|-------|----------|
+| 4.1 | `opendns-updater install` | Plist at `~/Library/LaunchAgents/com.opendns.updater.plist`; service started; hints printed |
+| 4.2 | Check plist permissions | `ls -l` → `rw-r--r--` (0644) |
+| 4.3 | Verify running | `launchctl list \| grep opendns` → entry with PID |
+| 4.4 | Check logs | `tail -f ~/Library/Logs/opendns-updater/updater.log` → update output visible |
+| 4.5 | Re-install | `opendns-updater install` again → old service unloaded and reloaded; no error |
+| 4.6 | Uninstall | `opendns-updater uninstall` → service stopped, plist removed |
+| 4.7 | Uninstall when not installed | Completes without error |
+
+**Daemon mode (requires sudo)**
+
+| # | Steps | Expected |
+|---|-------|----------|
+| 4.8 | `opendns-updater install --mode daemon` (no sudo) | Error: must run as root |
+| 4.9 | `sudo opendns-updater install --mode daemon` | Plist at `/Library/LaunchDaemons/com.opendns.updater.plist`; service started |
+| 4.10 | Check config path | Reads from `/etc/opendns-updater/config` |
+| 4.11 | Check log path | Logs at `/var/log/opendns-updater/` |
+| 4.12 | `sudo opendns-updater uninstall --mode daemon` | Service stopped, plist removed |
+| 4.13 | `opendns-updater install --mode daemon` (no sudo) | Error: must run as root |
+
+### 5. Service Installation — Linux (B only)
+
+| # | Steps | Expected |
+|---|-------|----------|
+| 5.1 | `opendns-updater install` (no sudo) | Error: must run as root |
+| 5.2 | `sudo opendns-updater install` | Unit at `/etc/systemd/system/opendns-updater.service`; enabled and started; hints printed |
+| 5.3 | Verify running | `systemctl status opendns-updater` → active (running) |
+| 5.4 | Check logs | `journalctl -u opendns-updater -f` → update output visible |
+| 5.5 | Re-install | `sudo opendns-updater install` again → no error |
+| 5.6 | Uninstall | `sudo opendns-updater uninstall` → stopped, disabled, unit removed |
+| 5.7 | Uninstall when not installed | Completes without error |
+| 5.8 | Confirm DynamicUser | `systemctl cat opendns-updater` → `DynamicUser=yes`; not running as root |
+
+### 6. Service Installation — Windows (C and D)
+
+Run PowerShell or CMD as Administrator.
+
+| # | Steps | Expected |
+|---|-------|----------|
+| 6.1 | `opendns-updater install` (non-admin) | Error: insufficient privileges |
+| 6.2 | `opendns-updater install` (admin) | Service registered; `Get-Service opendns-updater` → Running |
+| 6.3 | Verify service config | `sc qc opendns-updater` → AUTO_START; path includes `--service`; LocalSystem |
+| 6.4 | Check logs | `%PROGRAMDATA%\opendns-updater\logs\updater.log` exists and has update entries |
+| 6.5 | Stop via SCM | `Stop-Service opendns-updater` → stops cleanly |
+| 6.6 | Start via SCM | `Start-Service opendns-updater` → resumes loop |
+| 6.7 | Survive reboot | Reboot → auto-starts; verify with `Get-Service` |
+| 6.8 | Re-install | `opendns-updater install` again → note behavior |
+| 6.9 | Uninstall (admin) | `opendns-updater uninstall` → service removed |
+| 6.10 | Uninstall when not installed | Completes without error |
+
+### 7. Live Config Reload (Service Mode)
+
+| # | Setup | Steps | Expected | Platforms |
+|---|-------|-------|----------|-----------|
+| 7.1 | Service running | Edit config to bad credentials; wait one cycle | Logs `badauth`; service stays running | A B C D |
+| 7.2 | Service running, bad credentials | Restore good credentials; wait one cycle | Logs `good`; no restart needed | A B C D |
+| 7.3 | Service running | Change `UPDATE_INTERVAL` to `60`; wait | Next sleep is ~60s | A B C D |
+
+### 8. Platform-Specific Edge Cases
+
+| # | Platform | Test | Expected |
+|---|----------|------|----------|
+| 8.1 | A | `sudo opendns-updater run` | Uses `/etc/opendns-updater/config` (daemon path), not user path |
+| 8.2 | A | Install, then move binary | Service uses original path from plist; re-install required |
+| 8.3 | B | `opendns-updater run` as non-root | Uses `/etc/opendns-updater/config`; clear error if missing |
+| 8.4 | C D | Run binary directly (no `--service` flag) | `opendns-updater run` works normally in foreground |
+| 8.5 | C D | Log rotation | Run 2+ days; new `updater.log` created each day |
+
+---
+
+## Phase 3: Project Rename (`opendns-updater` → `ddns-agent`)
+
+Complete after alpha testing passes. Ignore historical commits — this is a clean rename.
+
+### Decision required first
+
+**macOS plist bundle ID** — convention for GitHub-hosted projects is `io.github.<username>.<project>`.
+Suggested: **`io.github.macdaddyaz.ddns-agent`**. Confirm before starting.
+
+### Changes by file
+
+| File | What changes |
+|------|-------------|
+| `Cargo.toml` | `[package] name` and `[[bin]] name` → `ddns-agent` |
+| `src/main.rs` | `#[command(name = ...)]` and `about` text |
+| `src/config.rs` | Env var names (`OPENDNS_*` → `DDNS_*`); all path strings (`opendns-updater` → `ddns-agent`); test assertions |
+| `src/updater.rs` | Error message strings referencing `OPENDNS_USERNAME` / `OPENDNS_PASSWORD` |
+| `src/logging.rs` | Windows log path (`opendns-updater` → `ddns-agent`) |
+| `src/service/macos.rs` | `LABEL` const; `include_str!` path; log path strings |
+| `src/service/linux.rs` | `UNIT_NAME`; `include_str!` path; fallback string in `render_unit()` |
+| `src/service/windows.rs` | `SERVICE_NAME`; `SERVICE_DISPLAY_NAME` |
+| `assets/com.opendns.updater.plist.template` | Rename file; update bundle ID string inside |
+| `assets/opendns-updater.service.template` | Rename file; update `Description=` line |
+| `assets/config.example` | Header comment; path references; env var names (`OPENDNS_*` → `DDNS_*`) |
+| `.github/workflows/release.yml` | All `binary:` values; `STAGING` prefix |
+| `README.md` | Title; all binary invocations; config paths; env var names; log paths |
+
+### After code changes
+
+1. `cargo build && cargo test` — verify no breakage
+2. `just clippy-all` — verify no warnings
+3. Delete old pre-rewrite files: `src/Info.plist`, `src/com.opendns.updater.plist`, `src/config.example`, `src/updater.sh`, `src/launch.sh`, `src/Containerfile`, `install.sh`, `stop.sh`, `uninstall.sh`, `PLAN.md`
+4. Rename GitHub repo: Settings → General → Repository name → `ddns-agent`
+5. Rename local directory: `mv ~/Development/src/opendns-updater ~/Development/src/ddns-agent`
+
+### Note
+`DEFAULT_API_URL` value (`https://updates.opendns.com/nic/update`) is unchanged — that's the upstream endpoint, not a project name. Renaming `OPENDNS_*` env vars is a **breaking change** for existing config files; acceptable at this stage since the project is pre-release.
