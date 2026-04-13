@@ -1,33 +1,31 @@
 # opendns-updater
 
-Keeps your public IP address registered with [OpenDNS / Cisco Umbrella](https://umbrella.cisco.com) using the [Umbrella Dynamic Network Update API](https://developer.cisco.com/docs/cloud-security/umbrella-dynamic-network-update-api/). Runs as a macOS LaunchAgent inside an Alpine container using Apple's native `container` CLI (macOS 26+).
+Keeps your public IP address registered with [OpenDNS / Cisco Umbrella](https://umbrella.cisco.com) using the [Umbrella Dynamic Network Update API](https://developer.cisco.com/docs/cloud-security/umbrella-dynamic-network-update-api/).
 
-## Requirements
+A single native binary with no runtime dependencies. Runs as a background service on macOS, Linux, and Windows.
 
-- macOS 26 or later
-- An [OpenDNS](https://www.opendns.com) or Cisco Umbrella account with at least one network configured
+## Platforms
 
-The `container` CLI will be installed automatically if not already present.
+| Platform | Architecture | Service mechanism |
+|----------|-------------|-------------------|
+| macOS | aarch64, x86_64 | LaunchAgent (user) or LaunchDaemon (system) |
+| Linux | x86_64, aarch64 | systemd |
+| Windows | x86_64, aarch64 | Windows Service |
 
 ## Installation
 
-```sh
-./install.sh
-```
+Download the binary for your platform from the [releases page](../../releases) and place it somewhere on your `PATH` (e.g. `/usr/local/bin` on macOS/Linux).
 
-The installer will:
+### 1. Create a config file
 
-1. Install the `container` CLI if needed (downloads the signed package from GitHub)
-2. Start the container system and install the recommended kernel
-3. Build the updater image
-4. Create a config file at `~/Library/Application Support/opendns-updater/config`
-5. Install and start a LaunchAgent that runs at login
+Copy `config.example` to the appropriate location and fill in your credentials:
 
-If the config file has not been filled in, the agent will not be started until you edit it and run `./install.sh` again.
-
-## Configuration
-
-Edit `~/Library/Application Support/opendns-updater/config`:
+| Platform | Config path |
+|----------|-------------|
+| macOS (LaunchAgent) | `~/Library/Application Support/opendns-updater/config` |
+| macOS (LaunchDaemon) | `/etc/opendns-updater/config` |
+| Linux | `/etc/opendns-updater/config` |
+| Windows | `%PROGRAMDATA%\opendns-updater\config` |
 
 ```sh
 OPENDNS_USERNAME=your@email.com
@@ -36,58 +34,95 @@ OPENDNS_NETWORK=your-network-label
 UPDATE_INTERVAL=300
 ```
 
-- `OPENDNS_NETWORK` is the label you assigned to your network in the Umbrella dashboard under **Settings > Networks** — not a domain name.
-- `UPDATE_INTERVAL` is in seconds. Do not set below 60; Umbrella will flag excessive updates as abuse.
+- `OPENDNS_NETWORK` is the label assigned to your network in the Umbrella dashboard under **Settings → Networks** — not a domain name.
+- `UPDATE_INTERVAL` is in seconds (minimum 60; Umbrella flags excessive updates as abuse).
 - Do not wrap values in quotes.
 
-After editing the config, restart the agent:
+Lock down the file after creating it:
 
 ```sh
-./stop.sh --restart
+# macOS / Linux
+chmod 600 /path/to/config
+
+# Windows (PowerShell)
+icacls "$env:PROGRAMDATA\opendns-updater\config" /inheritance:r /grant:r "$env:USERNAME:(R)"
 ```
 
-## Usage
+### 2. Register as a system service
 
 ```sh
-./stop.sh             # Stop the agent
-./stop.sh --restart   # Restart the agent (e.g. after editing config)
-./uninstall.sh        # Remove everything
+# macOS — install as LaunchAgent (runs as your user, default)
+opendns-updater install
+
+# macOS — install as LaunchDaemon (runs at boot as root, requires sudo)
+sudo opendns-updater install --mode daemon
+
+# Linux (requires root)
+sudo opendns-updater install
+
+# Windows (run as Administrator)
+opendns-updater install
 ```
 
-## Logs
+### 3. Verify
 
 ```sh
-# Normal output
+# macOS
+launchctl list | grep opendns
 tail -f ~/Library/Logs/opendns-updater/updater.log
 
-# Warnings and errors
-tail -f ~/Library/Logs/opendns-updater/updater.error.log
+# Linux
+systemctl status opendns-updater
+journalctl -u opendns-updater -f
+
+# Windows (PowerShell)
+Get-Service opendns-updater
+Get-Content "$env:PROGRAMDATA\opendns-updater\logs\updater.log" -Wait
 ```
 
 ## Uninstallation
 
 ```sh
-./uninstall.sh
+# macOS (agent)
+opendns-updater uninstall
+
+# macOS (daemon)
+sudo opendns-updater uninstall --mode daemon
+
+# Linux
+sudo opendns-updater uninstall
+
+# Windows (Administrator)
+opendns-updater uninstall
 ```
 
-Removes the LaunchAgent, container image, config, app bundle, and logs. Optionally uninstalls the `container` CLI.
+## Running in the foreground
+
+```sh
+opendns-updater run
+```
+
+Useful for testing config or verifying connectivity before installing as a service. Logs go to stderr. Press Ctrl-C to stop.
+
+## Configuration
+
+The config file is re-read on every update cycle — you can edit credentials or the update interval without restarting the service.
+
+| Field | Required | Default | Notes |
+|-------|----------|---------|-------|
+| `OPENDNS_USERNAME` | Yes | — | Umbrella dashboard email |
+| `OPENDNS_PASSWORD` | Yes | — | Umbrella dashboard password |
+| `OPENDNS_NETWORK` | Yes | — | Network label from Settings → Networks |
+| `UPDATE_INTERVAL` | No | `300` | Seconds between updates; minimum 60 |
 
 ## How it works
 
-A minimal Alpine container runs `updater.sh` in a loop. Each cycle it sends a `PUT` request to the Umbrella Dynamic Network Update API authenticated with your credentials. Umbrella detects the public IP of the request automatically — no IP address lookup is needed. The container uses `1.1.1.1` and `8.8.8.8` for DNS so that updates succeed even if your host DNS is filtered by OpenDNS itself.
+Each update cycle sends a `PUT` request to the Umbrella Dynamic Network Update API authenticated with your credentials. Umbrella detects the public IP of the outgoing request automatically — no separate IP lookup is needed. On an `abuse` response (interval too short), the updater backs off for one hour before resuming.
 
-## File layout
+## Version
 
+```sh
+opendns-updater -V
 ```
-opendns-updater/
-├── install.sh          # Install and start the agent
-├── uninstall.sh        # Remove everything
-├── stop.sh             # Stop or restart the agent
-└── src/
-    ├── Containerfile           # Alpine image definition
-    ├── updater.sh              # Runs inside the container
-    ├── launch.sh               # LaunchAgent entry point (template)
-    ├── com.opendns.updater.plist  # LaunchAgent plist (template)
-    ├── Info.plist              # App bundle metadata
-    └── config.example          # Config template
-```
+
+Prints the version number, git commit, and build timestamp.
