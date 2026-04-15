@@ -1,9 +1,12 @@
+use std::io::Write as _;
 use std::path::PathBuf;
 use std::process::Command;
 
 const UNIT_NAME: &str = "opendns-updater.service";
 const UNIT_DIR: &str = "/etc/systemd/system";
 const UNIT_TEMPLATE: &str = include_str!("../../assets/opendns-updater.service.template");
+const BINARY_INSTALL_PATH: &str = "/usr/local/bin/opendns-updater";
+const CONFIG_DIR: &str = "/etc/opendns-updater";
 
 // ---------------------------------------------------------------------------
 // Public entry points
@@ -12,13 +15,22 @@ const UNIT_TEMPLATE: &str = include_str!("../../assets/opendns-updater.service.t
 pub fn install() -> Result<(), Box<dyn std::error::Error>> {
     require_root()?;
 
-    let binary = current_binary()?;
-    let unit_path = unit_path();
+    let binary_src = current_binary()?;
+    let binary_dest = PathBuf::from(BINARY_INSTALL_PATH);
+
+    // Copy binary to system path so DynamicUser can execute it, unless it is
+    // already running from there (copying a file onto itself truncates it).
+    if std::fs::canonicalize(&binary_src)? != std::fs::canonicalize(&binary_dest).unwrap_or_default() {
+        std::fs::copy(&binary_src, &binary_dest)?;
+        use std::os::unix::fs::PermissionsExt as _;
+        std::fs::set_permissions(&binary_dest, std::fs::Permissions::from_mode(0o755))?;
+        println!("Installed binary to {BINARY_INSTALL_PATH}.");
+    }
 
     // Write unit file.
-    let unit = render_unit(&binary);
+    let unit = render_unit(&binary_dest);
     std::fs::create_dir_all(UNIT_DIR)?;
-    std::fs::write(&unit_path, &unit)?;
+    std::fs::write(&unit_path(), &unit)?;
 
     // Reload systemd, enable, and start.
     systemctl(&["daemon-reload"])?;
@@ -47,6 +59,20 @@ pub fn uninstall() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     systemctl(&["daemon-reload"])?;
+
+    // Optionally remove the installed binary.
+    let binary_dest = PathBuf::from(BINARY_INSTALL_PATH);
+    if binary_dest.exists() && confirm(&format!("Remove binary at {BINARY_INSTALL_PATH}?"))? {
+        std::fs::remove_file(&binary_dest)?;
+        println!("Removed {BINARY_INSTALL_PATH}.");
+    }
+
+    // Optionally remove the config directory.
+    let config_dir = PathBuf::from(CONFIG_DIR);
+    if config_dir.exists() && confirm(&format!("Remove config directory at {CONFIG_DIR}?"))? {
+        std::fs::remove_dir_all(&config_dir)?;
+        println!("Removed {CONFIG_DIR}.");
+    }
 
     println!("Uninstalled.");
     Ok(())
@@ -78,6 +104,15 @@ fn current_binary() -> Result<PathBuf, Box<dyn std::error::Error>> {
 
 fn render_unit(binary: &std::path::Path) -> String {
     UNIT_TEMPLATE.replace("__BINARY__", binary.to_str().unwrap_or("opendns-updater"))
+}
+
+/// Prompt the user with a yes/no question. Returns true if they answer `y` or `Y`.
+fn confirm(prompt: &str) -> Result<bool, Box<dyn std::error::Error>> {
+    print!("{prompt} [y/N] ");
+    std::io::stdout().flush()?;
+    let mut input = String::new();
+    std::io::stdin().read_line(&mut input)?;
+    Ok(matches!(input.trim(), "y" | "Y"))
 }
 
 // ---------------------------------------------------------------------------
