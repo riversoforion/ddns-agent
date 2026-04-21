@@ -41,6 +41,9 @@ enum Commands {
         /// Service mode (macOS only)
         #[arg(long, value_enum, default_value_t = Mode::Agent)]
         mode: Mode,
+        /// Remove the installed binary and config without prompting (Linux only)
+        #[arg(long, short = 'y')]
+        yes: bool,
     },
 }
 
@@ -62,7 +65,7 @@ fn main() {
     let result = match cli.command {
         Commands::Run => updater::run(),
         Commands::Install { mode } => service::install(mode),
-        Commands::Uninstall { mode } => service::uninstall(mode),
+        Commands::Uninstall { mode, yes } => service::uninstall(mode, yes),
     };
     if let Err(e) = result {
         eprintln!("error: {e}");

@@ -43,15 +43,13 @@ pub fn run_service_dispatcher() -> Result<(), Box<dyn std::error::Error>> {
     windows::run_service_dispatcher()
 }
 
-pub fn uninstall(mode: Mode) -> Result<(), Box<dyn std::error::Error>> {
+pub fn uninstall(mode: Mode, yes: bool) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
-    return macos::uninstall(mode);
-    #[cfg(not(target_os = "macos"))]
-    let _ = mode;
+    { let _ = yes; return macos::uninstall(mode); }
     #[cfg(target_os = "linux")]
-    return linux::uninstall();
+    { let _ = mode; return linux::uninstall(yes); }
     #[cfg(target_os = "windows")]
-    return windows::uninstall();
+    { let _ = (mode, yes); return windows::uninstall(); }
     #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
     unimplemented!("unsupported platform");
 }
