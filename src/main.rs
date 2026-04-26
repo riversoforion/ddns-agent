@@ -17,8 +17,8 @@ const VERSION: &str = concat!(
 
 #[derive(Parser)]
 #[command(
-    name = "opendns-updater",
-    about = "OpenDNS / Umbrella dynamic IP updater",
+    name = "ddns-agent",
+    about = "DDNS client for OpenDNS / Cisco Umbrella",
     version = VERSION,
 )]
 struct Cli {

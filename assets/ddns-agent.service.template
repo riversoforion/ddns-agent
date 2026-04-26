@@ -1,5 +1,5 @@
 [Unit]
-Description=OpenDNS / Umbrella Dynamic Network Updater
+Description=DDNS Agent — OpenDNS / Umbrella dynamic IP updater
 After=network-online.target
 Wants=network-online.target
 

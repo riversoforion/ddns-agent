@@ -14,8 +14,8 @@ use windows_service::{
     service_manager::{ServiceManager, ServiceManagerAccess},
 };
 
-const SERVICE_NAME: &str = "opendns-updater";
-const SERVICE_DISPLAY_NAME: &str = "OpenDNS / Umbrella Dynamic Network Updater";
+const SERVICE_NAME: &str = "ddns-agent";
+const SERVICE_DISPLAY_NAME: &str = "DDNS Agent";
 
 // ---------------------------------------------------------------------------
 // Public entry points (install / uninstall)

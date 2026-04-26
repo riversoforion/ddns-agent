@@ -142,7 +142,7 @@ fn handle_response(outcome: &UpdateOutcome, network: &str) {
     match outcome {
         UpdateOutcome::Good(r) => info!("ok: {r}"),
         UpdateOutcome::BadAuth => {
-            error!("authentication failed — check OPENDNS_USERNAME and OPENDNS_PASSWORD")
+            error!("authentication failed — check DDNS_USERNAME and DDNS_PASSWORD")
         }
         UpdateOutcome::NoHost => error!("network '{network}' not found in account"),
         UpdateOutcome::NotYours => {

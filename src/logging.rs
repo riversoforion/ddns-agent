@@ -8,7 +8,7 @@
 /// so we keep it simple: everything goes to stderr-aware fmt with timestamps.
 ///
 /// Windows: tracing-appender writes to a daily-rotating file under
-/// %PROGRAMDATA%\opendns-updater\logs\.
+/// %PROGRAMDATA%\ddns-agent\logs\.
 pub fn init() {
     #[cfg(not(target_os = "windows"))]
     {
@@ -34,7 +34,7 @@ pub fn init() {
             let base =
                 std::env::var("PROGRAMDATA").unwrap_or_else(|_| r"C:\ProgramData".to_string());
             std::path::PathBuf::from(base)
-                .join("opendns-updater")
+                .join("ddns-agent")
                 .join("logs")
         };
         let appender = rolling::daily(log_dir, "updater.log");

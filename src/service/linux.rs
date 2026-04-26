@@ -2,11 +2,11 @@ use std::io::Write as _;
 use std::path::PathBuf;
 use std::process::Command;
 
-const UNIT_NAME: &str = "opendns-updater.service";
+const UNIT_NAME: &str = "ddns-agent.service";
 const UNIT_DIR: &str = "/etc/systemd/system";
-const UNIT_TEMPLATE: &str = include_str!("../../assets/opendns-updater.service.template");
-const BINARY_INSTALL_PATH: &str = "/usr/local/bin/opendns-updater";
-const CONFIG_DIR: &str = "/etc/opendns-updater";
+const UNIT_TEMPLATE: &str = include_str!("../../assets/ddns-agent.service.template");
+const BINARY_INSTALL_PATH: &str = "/usr/local/bin/ddns-agent";
+const CONFIG_DIR: &str = "/etc/ddns-agent";
 
 // ---------------------------------------------------------------------------
 // Public entry points
@@ -103,7 +103,7 @@ fn current_binary() -> Result<PathBuf, Box<dyn std::error::Error>> {
 }
 
 fn render_unit(binary: &std::path::Path) -> String {
-    UNIT_TEMPLATE.replace("__BINARY__", binary.to_str().unwrap_or("opendns-updater"))
+    UNIT_TEMPLATE.replace("__BINARY__", binary.to_str().unwrap_or("ddns-agent"))
 }
 
 /// Prompt the user with a yes/no question. Returns true if `yes` is set or they answer `y`/`Y`.

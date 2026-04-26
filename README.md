@@ -1,4 +1,4 @@
-# opendns-updater
+# ddns-agent
 
 Keeps your public IP address registered with [OpenDNS / Cisco Umbrella](https://umbrella.cisco.com) using the [Umbrella Dynamic Network Update API](https://developer.cisco.com/docs/cloud-security/umbrella-dynamic-network-update-api/).
 
@@ -22,19 +22,19 @@ Copy `config.example` to the appropriate location and fill in your credentials:
 
 | Platform | Config path |
 |----------|-------------|
-| macOS (LaunchAgent) | `~/Library/Application Support/opendns-updater/config` |
-| macOS (LaunchDaemon) | `/etc/opendns-updater/config` |
-| Linux | `/etc/opendns-updater/config` |
-| Windows | `%PROGRAMDATA%\opendns-updater\config` |
+| macOS (LaunchAgent) | `~/Library/Application Support/ddns-agent/config` |
+| macOS (LaunchDaemon) | `/etc/ddns-agent/config` |
+| Linux | `/etc/ddns-agent/config` |
+| Windows | `%PROGRAMDATA%\ddns-agent\config` |
 
 ```sh
-OPENDNS_USERNAME=your@email.com
-OPENDNS_PASSWORD=yourpassword
-OPENDNS_NETWORK=your-network-label
+DDNS_USERNAME=your@email.com
+DDNS_PASSWORD=yourpassword
+DDNS_NETWORK=your-network-label
 UPDATE_INTERVAL=300
 ```
 
-- `OPENDNS_NETWORK` is the label assigned to your network in the Umbrella dashboard under **Settings → Networks** — not a domain name.
+- `DDNS_NETWORK` is the label assigned to your network in the Umbrella dashboard under **Settings → Networks** — not a domain name.
 - `UPDATE_INTERVAL` is in seconds (minimum 60; Umbrella flags excessive updates as abuse).
 - Do not wrap values in quotes.
 
@@ -45,61 +45,61 @@ Lock down the file after creating it:
 chmod 600 /path/to/config
 
 # Windows (PowerShell)
-icacls "$env:PROGRAMDATA\opendns-updater\config" /inheritance:r /grant:r "$env:USERNAME:(R)"
+icacls "$env:PROGRAMDATA\ddns-agent\config" /inheritance:r /grant:r "$env:USERNAME:(R)"
 ```
 
 ### 2. Register as a system service
 
 ```sh
 # macOS — install as LaunchAgent (runs as your user, default)
-opendns-updater install
+ddns-agent install
 
 # macOS — install as LaunchDaemon (runs at boot as root, requires sudo)
-sudo opendns-updater install --mode daemon
+sudo ddns-agent install --mode daemon
 
 # Linux (requires root)
-sudo opendns-updater install
+sudo ddns-agent install
 
 # Windows (run as Administrator)
-opendns-updater install
+ddns-agent install
 ```
 
 ### 3. Verify
 
 ```sh
 # macOS
-launchctl list | grep opendns
-tail -f ~/Library/Logs/opendns-updater/updater.log
+launchctl list | grep ddns
+tail -f ~/Library/Logs/ddns-agent/updater.log
 
 # Linux
-systemctl status opendns-updater
-journalctl -u opendns-updater -f
+systemctl status ddns-agent
+journalctl -u ddns-agent -f
 
 # Windows (PowerShell)
-Get-Service opendns-updater
-Get-Content "$env:PROGRAMDATA\opendns-updater\logs\updater.log" -Wait
+Get-Service ddns-agent
+Get-Content "$env:PROGRAMDATA\ddns-agent\logs\updater.log" -Wait
 ```
 
 ## Uninstallation
 
 ```sh
 # macOS (agent)
-opendns-updater uninstall
+ddns-agent uninstall
 
 # macOS (daemon)
-sudo opendns-updater uninstall --mode daemon
+sudo ddns-agent uninstall --mode daemon
 
 # Linux
-sudo opendns-updater uninstall
+sudo ddns-agent uninstall
 
 # Windows (Administrator)
-opendns-updater uninstall
+ddns-agent uninstall
 ```
 
 ## Running in the foreground
 
 ```sh
-opendns-updater run
+ddns-agent run
 ```
 
 Useful for testing config or verifying connectivity before installing as a service. Logs go to stderr. Press Ctrl-C to stop.
@@ -110,9 +110,9 @@ The config file is re-read on every update cycle — you can edit credentials or
 
 | Field | Required | Default | Notes |
 |-------|----------|---------|-------|
-| `OPENDNS_USERNAME` | Yes | — | Umbrella dashboard email |
-| `OPENDNS_PASSWORD` | Yes | — | Umbrella dashboard password |
-| `OPENDNS_NETWORK` | Yes | — | Network label from Settings → Networks |
+| `DDNS_USERNAME` | Yes | — | Umbrella dashboard email |
+| `DDNS_PASSWORD` | Yes | — | Umbrella dashboard password |
+| `DDNS_NETWORK` | Yes | — | Network label from Settings → Networks |
 | `UPDATE_INTERVAL` | No | `300` | Seconds between updates; minimum 60 |
 
 ## How it works
@@ -122,7 +122,7 @@ Each update cycle sends a `PUT` request to the Umbrella Dynamic Network Update A
 ## Version
 
 ```sh
-opendns-updater -V
+ddns-agent -V
 ```
 
 Prints the version number, git commit, and build timestamp.

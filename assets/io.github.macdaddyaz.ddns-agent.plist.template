@@ -4,14 +4,15 @@
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.opendns.updater</string>
+    <string>io.github.macdaddyaz.ddns-agent</string>
 
     <key>Program</key>
-    <string>__LAUNCH_SCRIPT__</string>
+    <string>__BINARY__</string>
 
     <key>ProgramArguments</key>
     <array>
-        <string>__LAUNCH_SCRIPT__</string>
+        <string>__BINARY__</string>
+        <string>run</string>
     </array>
 
     <key>RunAtLoad</key>
@@ -20,7 +21,7 @@
     <key>KeepAlive</key>
     <true/>
 
-    <!-- Prevent tight restart loops if the script exits immediately -->
+    <!-- Prevent tight restart loops on immediate exit -->
     <key>ThrottleInterval</key>
     <integer>10</integer>
 

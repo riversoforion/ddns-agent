@@ -37,7 +37,7 @@ pub struct Config {
     pub network: String,
     /// Update interval in seconds. Minimum 60.
     pub update_interval: u64,
-    /// Umbrella API endpoint. Overridable via OPENDNS_API_URL for testing.
+    /// Umbrella API endpoint. Overridable via DDNS_API_URL for testing.
     pub api_url: String,
 }
 
@@ -53,9 +53,9 @@ impl Config {
         // and injects into the process environment.
         dotenvy::from_filename_override(&path).map_err(|e| ConfigError::Parse(e.to_string()))?;
 
-        let username = require_env("OPENDNS_USERNAME")?;
-        let password = require_env("OPENDNS_PASSWORD")?;
-        let network = require_env("OPENDNS_NETWORK")?;
+        let username = require_env("DDNS_USERNAME")?;
+        let password = require_env("DDNS_PASSWORD")?;
+        let network = require_env("DDNS_NETWORK")?;
 
         let update_interval = match std::env::var("UPDATE_INTERVAL") {
             Ok(val) => parse_interval(&val)?,
@@ -63,7 +63,7 @@ impl Config {
         };
 
         let api_url =
-            std::env::var("OPENDNS_API_URL").unwrap_or_else(|_| DEFAULT_API_URL.to_string());
+            std::env::var("DDNS_API_URL").unwrap_or_else(|_| DEFAULT_API_URL.to_string());
 
         Ok(Config {
             username,
@@ -80,23 +80,23 @@ impl Config {
         {
             if unsafe { libc::geteuid() } == 0 {
                 // LaunchDaemon mode (running as root)
-                PathBuf::from("/etc/opendns-updater/config")
+                PathBuf::from("/etc/ddns-agent/config")
             } else {
                 // LaunchAgent mode (running as logged-in user)
                 let mut p = dirs_next::home_dir().expect("cannot determine home directory");
-                p.push("Library/Application Support/opendns-updater/config");
+                p.push("Library/Application Support/ddns-agent/config");
                 p
             }
         }
         #[cfg(target_os = "linux")]
         {
-            PathBuf::from("/etc/opendns-updater/config")
+            PathBuf::from("/etc/ddns-agent/config")
         }
         #[cfg(target_os = "windows")]
         {
             let base =
                 std::env::var("PROGRAMDATA").unwrap_or_else(|_| r"C:\ProgramData".to_string());
-            PathBuf::from(base).join("opendns-updater").join("config")
+            PathBuf::from(base).join("ddns-agent").join("config")
         }
         #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
         {
@@ -130,16 +130,16 @@ mod tests {
 
     #[test]
     fn error_not_found_mentions_path() {
-        let e = ConfigError::NotFound(PathBuf::from("/etc/opendns-updater/config"));
+        let e = ConfigError::NotFound(PathBuf::from("/etc/ddns-agent/config"));
         let msg = e.to_string();
-        assert!(msg.contains("/etc/opendns-updater/config"));
+        assert!(msg.contains("/etc/ddns-agent/config"));
         assert!(msg.contains("config.example"));
     }
 
     #[test]
     fn error_missing_field_names_key() {
-        let e = ConfigError::MissingField("OPENDNS_USERNAME");
-        assert!(e.to_string().contains("OPENDNS_USERNAME"));
+        let e = ConfigError::MissingField("DDNS_USERNAME");
+        assert!(e.to_string().contains("DDNS_USERNAME"));
     }
 
     #[test]
@@ -203,6 +203,6 @@ mod tests {
     #[test]
     #[cfg(target_os = "linux")]
     fn path_linux_is_etc() {
-        assert_eq!(Config::path(), PathBuf::from("/etc/opendns-updater/config"));
+        assert_eq!(Config::path(), PathBuf::from("/etc/ddns-agent/config"));
     }
 }

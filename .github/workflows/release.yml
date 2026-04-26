@@ -18,32 +18,32 @@ jobs:
         include:
           - target: x86_64-apple-darwin
             os: macos-latest
-            binary: opendns-updater
+            binary: ddns-agent
             archive: tar.gz
 
           - target: aarch64-apple-darwin
             os: macos-latest
-            binary: opendns-updater
+            binary: ddns-agent
             archive: tar.gz
 
           - target: x86_64-pc-windows-msvc
             os: windows-latest
-            binary: opendns-updater.exe
+            binary: ddns-agent.exe
             archive: zip
 
           - target: aarch64-pc-windows-msvc
             os: windows-11-arm
-            binary: opendns-updater.exe
+            binary: ddns-agent.exe
             archive: zip
 
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
-            binary: opendns-updater
+            binary: ddns-agent
             archive: tar.gz
 
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-latest
-            binary: opendns-updater
+            binary: ddns-agent
             archive: tar.gz
             cross_linker: gcc-aarch64-linux-gnu
 
@@ -75,7 +75,7 @@ jobs:
         id: package
         shell: bash
         run: |
-          STAGING="opendns-updater-${{ github.ref_name }}-${{ matrix.target }}"
+          STAGING="ddns-agent-${{ github.ref_name }}-${{ matrix.target }}"
           mkdir "$STAGING"
           cp "target/${{ matrix.target }}/release/${{ matrix.binary }}" "$STAGING/"
           cp assets/config.example "$STAGING/"

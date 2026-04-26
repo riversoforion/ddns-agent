@@ -266,6 +266,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d0a5c400df2834b80a4c3327b3aad3a4c4cd4de0629063962b03235697506a28"
 
 [[package]]
+name = "ddns-agent"
+version = "1.0.0"
+dependencies = [
+ "chrono",
+ "clap",
+ "dirs-next",
+ "dotenvy",
+ "libc",
+ "reqwest",
+ "sd-notify",
+ "signal-hook",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+ "windows-service",
+]
+
+[[package]]
 name = "deranged"
 version = "0.5.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -850,24 +868,6 @@ name = "once_cell_polyfill"
 version = "1.70.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
-
-[[package]]
-name = "opendns-updater"
-version = "1.0.0"
-dependencies = [
- "chrono",
- "clap",
- "dirs-next",
- "dotenvy",
- "libc",
- "reqwest",
- "sd-notify",
- "signal-hook",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
- "windows-service",
-]
 
 [[package]]
 name = "openssl-probe"

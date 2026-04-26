@@ -3,8 +3,8 @@ use std::process::Command;
 
 use crate::service::Mode;
 
-const LABEL: &str = "com.opendns.updater";
-const PLIST_TEMPLATE: &str = include_str!("../../assets/com.opendns.updater.plist.template");
+const LABEL: &str = "io.github.macdaddyaz.ddns-agent";
+const PLIST_TEMPLATE: &str = include_str!("../../assets/io.github.macdaddyaz.ddns-agent.plist.template");
 
 // ---------------------------------------------------------------------------
 // Public entry points
@@ -126,10 +126,10 @@ fn log_dir(mode: Mode) -> PathBuf {
     match mode {
         Mode::Agent => {
             let mut p = dirs_next::home_dir().expect("cannot determine home directory");
-            p.push("Library/Logs/opendns-updater");
+            p.push("Library/Logs/ddns-agent");
             p
         }
-        Mode::Daemon => PathBuf::from("/var/log/opendns-updater"),
+        Mode::Daemon => PathBuf::from("/var/log/ddns-agent"),
     }
 }
 
@@ -144,10 +144,10 @@ fn current_binary() -> Result<PathBuf, Box<dyn std::error::Error>> {
 
 fn render_plist(binary: &std::path::Path, log_dir: &std::path::Path) -> String {
     PLIST_TEMPLATE
-        .replace("__BINARY__", binary.to_str().unwrap_or("opendns-updater"))
+        .replace("__BINARY__", binary.to_str().unwrap_or("ddns-agent"))
         .replace(
             "__LOG_DIR__",
-            log_dir.to_str().unwrap_or("/var/log/opendns-updater"),
+            log_dir.to_str().unwrap_or("/var/log/ddns-agent"),
         )
 }
 

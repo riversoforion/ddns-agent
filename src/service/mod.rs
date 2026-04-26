@@ -26,12 +26,10 @@ impl std::fmt::Display for Mode {
 pub fn install(mode: Mode) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
     return macos::install(mode);
-    #[cfg(not(target_os = "macos"))]
-    let _ = mode;
     #[cfg(target_os = "linux")]
-    return linux::install();
+    { let _ = mode; return linux::install(); }
     #[cfg(target_os = "windows")]
-    return windows::install();
+    { let _ = mode; return windows::install(); }
     #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
     unimplemented!("unsupported platform");
 }
