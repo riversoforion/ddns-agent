@@ -19,6 +19,9 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         signal_hook::flag::register(signal_hook::consts::SIGINT, Arc::clone(&stop))?;
     }
 
+    #[cfg(target_os = "linux")]
+    let _ = sd_notify::notify(&[sd_notify::NotifyState::Ready]);
+
     run_loop(stop)
 }
 
