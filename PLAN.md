@@ -199,54 +199,54 @@ Create a config file at the platform default path before running any service tes
 
 | Platform | Path |
 | -------- | ---- |
-| macOS (LaunchAgent) | `~/Library/Application Support/opendns-updater/config` |
-| macOS (LaunchDaemon) | `/etc/opendns-updater/config` |
-| Linux | `/etc/opendns-updater/config` |
-| Windows | `%PROGRAMDATA%\opendns-updater\config` |
+| macOS (LaunchAgent) | `~/Library/Application Support/ddns-agent/config` |
+| macOS (LaunchDaemon) | `/etc/ddns-agent/config` |
+| Linux | `/etc/ddns-agent/config` |
+| Windows | `%PROGRAMDATA%\ddns-agent\config` |
 
 Minimum valid config:
 
 ```environment
-OPENDNS_USERNAME=you@example.com
-OPENDNS_PASSWORD=yourpassword
-OPENDNS_NETWORK=YourNetworkLabel
+DDNS_USERNAME=you@example.com
+DDNS_PASSWORD=yourpassword
+DDNS_NETWORK=YourNetworkLabel
 UPDATE_INTERVAL=300
 ```
 
-`OPENDNS_NETWORK` is the label from the Umbrella dashboard under **Settings → Networks** — not a domain name.
+`DDNS_NETWORK` is the label from the Umbrella dashboard under **Settings → Networks** — not a domain name.
 
 ### 1. Version Flag
 
 | # | Steps | Expected | Platforms |
 | --- | ------- | ---------- | ----------- |
-| 1.1 | `opendns-updater -V` | Prints version, commit, build timestamp; no `-dev` suffix on release builds | A B C D |
-| 1.2 | `opendns-updater --version` | Same as 1.1 | A B C D |
-| 1.3 | `opendns-updater --help` | Lists `-V, --version`; lists `run`, `install`, `uninstall` subcommands | A B C D |
+| 1.1 | `ddns-agent -V` | Prints version, commit, build timestamp; no `-dev` suffix on release builds | A B C D |
+| 1.2 | `ddns-agent --version` | Same as 1.1 | A B C D |
+| 1.3 | `ddns-agent --help` | Lists `-V, --version`; lists `run`, `install`, `uninstall` subcommands | A B C D |
 
 ### 2. Config Validation
 
 | # | Setup | Steps | Expected | Platforms |
 | --- | ------- | ------- | ---------- | ----------- |
-| 2.1 | No config file | `opendns-updater run` | Error to stderr; shows expected config path | A B C D |
-| 2.2 | Config missing OPENDNS_USERNAME | `opendns-updater run` | Error: missing required field | A B C D |
-| 2.3 | Config missing OPENDNS_PASSWORD | `opendns-updater run` | Error: missing required field | A B C D |
-| 2.4 | Config missing OPENDNS_NETWORK | `opendns-updater run` | Error: missing required field | A B C D |
-| 2.5 | `UPDATE_INTERVAL=30` | `opendns-updater run` | Error: interval below 60s minimum | A B C D |
-| 2.6 | `UPDATE_INTERVAL=abc` | `opendns-updater run` | Error: invalid interval | A B C D |
+| 2.1 | No config file | `ddns-agent run` | Error to stderr; shows expected config path | A B C D |
+| 2.2 | Config missing DDNS_USERNAME | `ddns-agent run` | Error: missing required field | A B C D |
+| 2.3 | Config missing DDNS_PASSWORD | `ddns-agent run` | Error: missing required field | A B C D |
+| 2.4 | Config missing DDNS_NETWORK | `ddns-agent run` | Error: missing required field | A B C D |
+| 2.5 | `UPDATE_INTERVAL=30` | `ddns-agent run` | Error: interval below 60s minimum | A B C D |
+| 2.6 | `UPDATE_INTERVAL=abc` | `ddns-agent run` | Error: invalid interval | A B C D |
 
 ### 3. Foreground Run
 
 | # | Setup | Steps | Expected | Platforms |
 | --- | ------- | ------- | ---------- | ----------- |
-| 3.1 | Valid config | `opendns-updater run` | Starts loop; logs first update attempt to stderr | A B C D |
+| 3.1 | Valid config | `ddns-agent run` | Starts loop; logs first update attempt to stderr | A B C D |
 | 3.2 | Valid config, correct credentials | Let run one cycle | Logs `good` response | A B C D |
-| 3.3 | Wrong password | `opendns-updater run` | Logs `badauth` warning; continues loop | A B C D |
-| 3.4 | Invalid network label | `opendns-updater run` | Logs `nohost` warning; continues loop | A B C D |
+| 3.3 | Wrong password | `ddns-agent run` | Logs `badauth` warning; continues loop | A B C D |
+| 3.4 | Invalid network label | `ddns-agent run` | Logs `nohost` warning; continues loop | A B C D |
 | 3.5 | `UPDATE_INTERVAL=60` | Let run 2 cycles | Each cycle ~60s apart | A B C D |
 | 3.6 | Valid config | Ctrl-C / SIGINT while sleeping | Exits cleanly within ~1s | A B |
 | 3.7 | Valid config | `kill -TERM <pid>` | Exits cleanly within ~1s | A B |
 | 3.8 | Running with bad credentials | Fix credentials; wait one cycle | New credentials picked up without restart | A B C D |
-| 3.9 | `RUST_LOG=debug` set | `opendns-updater run` | Debug-level entries visible | A B |
+| 3.9 | `RUST_LOG=debug` set | `ddns-agent run` | Debug-level entries visible | A B |
 
 ### 4. Service Installation — macOS (A only)
 
@@ -254,53 +254,51 @@ UPDATE_INTERVAL=300
 
 | # | Steps | Expected |
 | --- | ------- | ---------- |
-| 4.1 | `opendns-updater install` | Plist at `~/Library/LaunchAgents/com.opendns.updater.plist`; service started; hints printed |
+| 4.1 | `ddns-agent install` | Plist at `~/Library/LaunchAgents/io.github.macdaddyaz.ddns-agent.plist`; service started; hints printed |
 | 4.2 | Check plist permissions | `ls -l` → `rw-r--r--` (0644) |
-| 4.3 | Verify running | `launchctl list \| grep opendns` → entry with PID |
-| 4.4 | Check logs | `tail -f ~/Library/Logs/opendns-updater/updater.log` → update output visible |
-| 4.5 | Re-install | `opendns-updater install` again → old service unloaded and reloaded; no error |
-| 4.6 | Uninstall | `opendns-updater uninstall` → service stopped, plist removed |
+| 4.3 | Verify running | `launchctl list \| grep ddns-agent` → entry with PID |
+| 4.4 | Check logs | `tail -f ~/Library/Logs/ddns-agent/updater.log` → update output visible |
+| 4.5 | Re-install | `ddns-agent install` again → old service unloaded and reloaded; no error |
+| 4.6 | Uninstall | `ddns-agent uninstall` → service stopped, plist removed |
 | 4.7 | Uninstall when not installed | Completes without error |
 
 **Daemon mode (requires sudo)**
 
 | # | Steps | Expected |
 | --- | ------- | ---------- |
-| 4.8 | `opendns-updater install --mode daemon` (no sudo) | Error: must run as root |
-| 4.9 | `sudo opendns-updater install --mode daemon` | Plist at `/Library/LaunchDaemons/com.opendns.updater.plist`; service started |
-| 4.10 | Check config path | Reads from `/etc/opendns-updater/config` |
-| 4.11 | Check log path | Logs at `/var/log/opendns-updater/` |
-| 4.12 | `sudo opendns-updater uninstall --mode daemon` | Service stopped, plist removed |
-| 4.13 | `opendns-updater install --mode daemon` (no sudo) | Error: must run as root |
+| 4.8 | `ddns-agent install --mode daemon` (no sudo) | Error: must run as root |
+| 4.9 | `sudo ddns-agent install --mode daemon` | Plist at `/Library/LaunchDaemons/io.github.macdaddyaz.ddns-agent.plist`; service started |
+| 4.10 | Check config path | Reads from `/etc/ddns-agent/config` |
+| 4.11 | Check log path | Logs at `/var/log/ddns-agent/` |
+| 4.12 | `sudo ddns-agent uninstall --mode daemon` | Service stopped, plist removed |
+| 4.13 | `ddns-agent install --mode daemon` (no sudo) | Error: must run as root |
 
 ### 5. Service Installation — Linux (B only)
 
 | # | Steps | Expected |
 | --- | ------- | ---------- |
-| 5.1 | `opendns-updater install` (no sudo) | Error: must run as root |
-| 5.2 | `sudo opendns-updater install` | Unit at `/etc/systemd/system/opendns-updater.service`; enabled and started; hints printed |
-| 5.3 | Verify running | `systemctl status opendns-updater` → active (running) |
-| 5.4 | Check logs | `journalctl -u opendns-updater -f` → update output visible |
-| 5.5 | Re-install | `sudo opendns-updater install` again → no error |
-| 5.6 | Uninstall | `sudo opendns-updater uninstall` → stopped, disabled, unit removed |
+| 5.1 | `ddns-agent install` (no sudo) | Error: must run as root |
+| 5.2 | `sudo ddns-agent install` | Unit at `/etc/systemd/system/ddns-agent.service`; enabled and started; hints printed |
+| 5.3 | Verify running | `systemctl status ddns-agent` → active (running) |
+| 5.4 | Check logs | `journalctl -u ddns-agent -f` → update output visible |
+| 5.5 | Re-install | `sudo ddns-agent install` again → no error |
+| 5.6 | Uninstall | `sudo ddns-agent uninstall` → stopped, disabled, unit removed |
 | 5.7 | Uninstall when not installed | Completes without error |
-| 5.8 | Confirm DynamicUser | `systemctl cat opendns-updater` → `DynamicUser=yes`; not running as root |
+| 5.8 | Confirm DynamicUser | `systemctl cat ddns-agent` → `DynamicUser=yes`; not running as root |
 
 ### 6. Service Installation — Windows (C and D)
 
-Run PowerShell or CMD as Administrator.
-
 | # | Steps | Expected |
 | --- | ------- | ---------- |
-| 6.1 | `opendns-updater install` (non-admin) | Error: insufficient privileges |
-| 6.2 | `opendns-updater install` (admin) | Service registered; `Get-Service opendns-updater` → Running |
-| 6.3 | Verify service config | `sc qc opendns-updater` → AUTO_START; path includes `--service`; LocalSystem |
-| 6.4 | Check logs | `%PROGRAMDATA%\opendns-updater\logs\updater.log` exists and has update entries |
-| 6.5 | Stop via SCM | `Stop-Service opendns-updater` → stops cleanly |
-| 6.6 | Start via SCM | `Start-Service opendns-updater` → resumes loop |
-| 6.7 | Survive reboot | Reboot → auto-starts; verify with `Get-Service` |
-| 6.8 | Re-install | `opendns-updater install` again → note behavior |
-| 6.9 | Uninstall (admin) | `opendns-updater uninstall` → service removed |
+| 6.1 | `ddns-agent install` (non-admin) | Windows UAC prompt; install succeeds after confirmation |
+| 6.2 | `ddns-agent install` (admin) | Service registered; `Get-Service ddns-agent` → Stopped |
+| 6.3 | Verify service config | `Get-Service ddns-agent` → Status is `Stopped`; StartType is `Automatic` |
+| 6.4 | Check logs | `%PROGRAMDATA%\ddns-agent\logs\updater.log` exists and has update entries |
+| 6.5 | Stop via SCM | `Stop-Service ddns-agent` → stops cleanly |
+| 6.6 | Start via SCM | `Start-Service ddns-agent` → resumes loop |
+| 6.7 | Survive reboot | Reboot → auto-starts; verify with `Get-Service ddns-agent` |
+| 6.8 | Re-install | `ddns-agent install` again → note behavior |
+| 6.9 | Uninstall (admin) | `ddns-agent uninstall` → service removed |
 | 6.10 | Uninstall when not installed | Completes without error |
 
 ### 7. Live Config Reload (Service Mode)
@@ -315,10 +313,10 @@ Run PowerShell or CMD as Administrator.
 
 | # | Platform | Test | Expected |
 |---|----------|------|----------|
-| 8.1 | A | `sudo opendns-updater run` | Uses `/etc/opendns-updater/config` (daemon path), not user path |
+| 8.1 | A | `sudo ddns-agent run` | Uses `/etc/ddns-agent/config` (daemon path), not user path |
 | 8.2 | A | Install, then move binary | Service uses original path from plist; re-install required |
-| 8.3 | B | `opendns-updater run` as non-root | Uses `/etc/opendns-updater/config`; clear error if missing |
-| 8.4 | C D | Run binary directly (no `--service` flag) | `opendns-updater run` works normally in foreground |
+| 8.3 | B | `ddns-agent run` as non-root | Uses `/etc/ddns-agent/config`; clear error if missing |
+| 8.4 | C D | Run binary directly (no `--service` flag) | `ddns-agent run` works normally in foreground |
 | 8.5 | C D | Log rotation | Run 2+ days; new `updater.log` created each day |
 
 ---
