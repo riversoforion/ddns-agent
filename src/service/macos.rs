@@ -4,7 +4,8 @@ use std::process::Command;
 use crate::service::Mode;
 
 const LABEL: &str = "io.github.macdaddyaz.ddns-agent";
-const PLIST_TEMPLATE: &str = include_str!("../../assets/io.github.macdaddyaz.ddns-agent.plist.template");
+const PLIST_TEMPLATE: &str =
+    include_str!("../../assets/io.github.macdaddyaz.ddns-agent.plist.template");
 
 // ---------------------------------------------------------------------------
 // Public entry points

@@ -20,7 +20,9 @@ pub fn install() -> Result<(), Box<dyn std::error::Error>> {
 
     // Copy binary to system path so DynamicUser can execute it, unless it is
     // already running from there (copying a file onto itself truncates it).
-    if std::fs::canonicalize(&binary_src)? != std::fs::canonicalize(&binary_dest).unwrap_or_default() {
+    if std::fs::canonicalize(&binary_src)?
+        != std::fs::canonicalize(&binary_dest).unwrap_or_default()
+    {
         std::fs::copy(&binary_src, &binary_dest)?;
         use std::os::unix::fs::PermissionsExt as _;
         std::fs::set_permissions(&binary_dest, std::fs::Permissions::from_mode(0o755))?;
@@ -30,7 +32,7 @@ pub fn install() -> Result<(), Box<dyn std::error::Error>> {
     // Write unit file.
     let unit = render_unit(&binary_dest);
     std::fs::create_dir_all(UNIT_DIR)?;
-    std::fs::write(&unit_path(), &unit)?;
+    std::fs::write(unit_path(), &unit)?;
 
     // Reload systemd, enable, and start.
     systemctl(&["daemon-reload"])?;

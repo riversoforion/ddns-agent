@@ -27,9 +27,15 @@ pub fn install(mode: Mode) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
     return macos::install(mode);
     #[cfg(target_os = "linux")]
-    { let _ = mode; return linux::install(); }
+    {
+        let _ = mode;
+        linux::install()
+    }
     #[cfg(target_os = "windows")]
-    { let _ = mode; return windows::install(); }
+    {
+        let _ = mode;
+        windows::install()
+    }
     #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
     unimplemented!("unsupported platform");
 }
@@ -43,11 +49,20 @@ pub fn run_service_dispatcher() -> Result<(), Box<dyn std::error::Error>> {
 
 pub fn uninstall(mode: Mode, yes: bool) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
-    { let _ = yes; return macos::uninstall(mode); }
+    {
+        let _ = yes;
+        macos::uninstall(mode)
+    }
     #[cfg(target_os = "linux")]
-    { let _ = mode; return linux::uninstall(yes); }
+    {
+        let _ = mode;
+        linux::uninstall(yes)
+    }
     #[cfg(target_os = "windows")]
-    { let _ = (mode, yes); return windows::uninstall(); }
+    {
+        let _ = (mode, yes);
+        windows::uninstall()
+    }
     #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
     unimplemented!("unsupported platform");
 }

@@ -62,8 +62,7 @@ impl Config {
             Err(_) => 300,
         };
 
-        let api_url =
-            std::env::var("DDNS_API_URL").unwrap_or_else(|_| DEFAULT_API_URL.to_string());
+        let api_url = std::env::var("DDNS_API_URL").unwrap_or_else(|_| DEFAULT_API_URL.to_string());
 
         Ok(Config {
             username,
