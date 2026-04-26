@@ -13,7 +13,8 @@ The current project wraps a shell script inside an Apple-native container (macOS
 One binary with `#[cfg(target_os)]` blocks for platform-specific code. The update loop, config parser, and HTTP client are fully platform-agnostic.
 
 ### CLI surface
-```
+
+```shell
 opendns-updater run           # Foreground loop (also the service entry)
 opendns-updater install       # Register as service
 opendns-updater uninstall     # Remove service registration
@@ -26,7 +27,7 @@ On Windows, a hidden `--service` flag is passed by SCM — not user-visible.
 ## Key Crates
 
 | Concern | Crate | Notes |
-|---|---|---|
+| --- | --- | --- |
 | HTTP client | `reqwest` 0.12 (blocking + rustls-tls features) | Blocking avoids tokio; uses system DNS resolver |
 | Windows Service | `windows-service` 0.7 | `define_windows_service!` macro replaces normal main() on Windows |
 | systemd notify | `sd-notify` 0.4 | Call `notify(false, &[NotifyState::Ready])` after config validation |
@@ -44,7 +45,7 @@ On Windows, a hidden `--service` flag is passed by SCM — not user-visible.
 ### macOS — LaunchAgent / LaunchDaemon
 
 | | LaunchAgent | LaunchDaemon |
-|---|---|---|
+| --- | --- | --- |
 | Runs as | Logged-in user | root |
 | Plist location | `~/Library/LaunchAgents/` | `/Library/LaunchDaemons/` |
 | Config path | `~/Library/Application Support/opendns-updater/config` | `/etc/opendns-updater/config` |
@@ -108,7 +109,7 @@ This gives sub-second shutdown response without threading.
 
 ## File Layout
 
-```
+```plain
 opendns-updater/
 ├── Cargo.toml
 ├── src/
@@ -158,6 +159,7 @@ Targets: `x86_64-apple-darwin`, `aarch64-apple-darwin`, `x86_64-pc-windows-msvc`
 - Open a PR to `main` when the implementation is complete
 
 ### Commit sequence
+
 1. `chore: scaffold Cargo.toml and empty module files`
 2. `feat: add config loading and platform path resolution`
 3. `feat: implement update loop and response parser`
@@ -185,6 +187,7 @@ Targets: `x86_64-apple-darwin`, `aarch64-apple-darwin`, `x86_64-pc-windows-msvc`
 Download the release binary for each platform and work through these test cases before merging to `main`.
 
 ### Platforms
+
 - **(A)** macOS / aarch64
 - **(B)** Linux / amd64
 - **(C)** Windows / amd64
@@ -195,14 +198,15 @@ Download the release binary for each platform and work through these test cases 
 Create a config file at the platform default path before running any service tests:
 
 | Platform | Path |
-|----------|------|
+| -------- | ---- |
 | macOS (LaunchAgent) | `~/Library/Application Support/opendns-updater/config` |
 | macOS (LaunchDaemon) | `/etc/opendns-updater/config` |
 | Linux | `/etc/opendns-updater/config` |
 | Windows | `%PROGRAMDATA%\opendns-updater\config` |
 
 Minimum valid config:
-```
+
+```environment
 OPENDNS_USERNAME=you@example.com
 OPENDNS_PASSWORD=yourpassword
 OPENDNS_NETWORK=YourNetworkLabel
@@ -214,7 +218,7 @@ UPDATE_INTERVAL=300
 ### 1. Version Flag
 
 | # | Steps | Expected | Platforms |
-|---|-------|----------|-----------|
+| --- | ------- | ---------- | ----------- |
 | 1.1 | `opendns-updater -V` | Prints version, commit, build timestamp; no `-dev` suffix on release builds | A B C D |
 | 1.2 | `opendns-updater --version` | Same as 1.1 | A B C D |
 | 1.3 | `opendns-updater --help` | Lists `-V, --version`; lists `run`, `install`, `uninstall` subcommands | A B C D |
@@ -222,7 +226,7 @@ UPDATE_INTERVAL=300
 ### 2. Config Validation
 
 | # | Setup | Steps | Expected | Platforms |
-|---|-------|-------|----------|-----------|
+| --- | ------- | ------- | ---------- | ----------- |
 | 2.1 | No config file | `opendns-updater run` | Error to stderr; shows expected config path | A B C D |
 | 2.2 | Config missing OPENDNS_USERNAME | `opendns-updater run` | Error: missing required field | A B C D |
 | 2.3 | Config missing OPENDNS_PASSWORD | `opendns-updater run` | Error: missing required field | A B C D |
@@ -233,7 +237,7 @@ UPDATE_INTERVAL=300
 ### 3. Foreground Run
 
 | # | Setup | Steps | Expected | Platforms |
-|---|-------|-------|----------|-----------|
+| --- | ------- | ------- | ---------- | ----------- |
 | 3.1 | Valid config | `opendns-updater run` | Starts loop; logs first update attempt to stderr | A B C D |
 | 3.2 | Valid config, correct credentials | Let run one cycle | Logs `good` response | A B C D |
 | 3.3 | Wrong password | `opendns-updater run` | Logs `badauth` warning; continues loop | A B C D |
@@ -249,7 +253,7 @@ UPDATE_INTERVAL=300
 **Agent mode (no sudo)**
 
 | # | Steps | Expected |
-|---|-------|----------|
+| --- | ------- | ---------- |
 | 4.1 | `opendns-updater install` | Plist at `~/Library/LaunchAgents/com.opendns.updater.plist`; service started; hints printed |
 | 4.2 | Check plist permissions | `ls -l` → `rw-r--r--` (0644) |
 | 4.3 | Verify running | `launchctl list \| grep opendns` → entry with PID |
@@ -261,7 +265,7 @@ UPDATE_INTERVAL=300
 **Daemon mode (requires sudo)**
 
 | # | Steps | Expected |
-|---|-------|----------|
+| --- | ------- | ---------- |
 | 4.8 | `opendns-updater install --mode daemon` (no sudo) | Error: must run as root |
 | 4.9 | `sudo opendns-updater install --mode daemon` | Plist at `/Library/LaunchDaemons/com.opendns.updater.plist`; service started |
 | 4.10 | Check config path | Reads from `/etc/opendns-updater/config` |
@@ -272,7 +276,7 @@ UPDATE_INTERVAL=300
 ### 5. Service Installation — Linux (B only)
 
 | # | Steps | Expected |
-|---|-------|----------|
+| --- | ------- | ---------- |
 | 5.1 | `opendns-updater install` (no sudo) | Error: must run as root |
 | 5.2 | `sudo opendns-updater install` | Unit at `/etc/systemd/system/opendns-updater.service`; enabled and started; hints printed |
 | 5.3 | Verify running | `systemctl status opendns-updater` → active (running) |
@@ -287,7 +291,7 @@ UPDATE_INTERVAL=300
 Run PowerShell or CMD as Administrator.
 
 | # | Steps | Expected |
-|---|-------|----------|
+| --- | ------- | ---------- |
 | 6.1 | `opendns-updater install` (non-admin) | Error: insufficient privileges |
 | 6.2 | `opendns-updater install` (admin) | Service registered; `Get-Service opendns-updater` → Running |
 | 6.3 | Verify service config | `sc qc opendns-updater` → AUTO_START; path includes `--service`; LocalSystem |
@@ -302,7 +306,7 @@ Run PowerShell or CMD as Administrator.
 ### 7. Live Config Reload (Service Mode)
 
 | # | Setup | Steps | Expected | Platforms |
-|---|-------|-------|----------|-----------|
+| --- | ------- | ------- | ---------- | ----------- |
 | 7.1 | Service running | Edit config to bad credentials; wait one cycle | Logs `badauth`; service stays running | A B C D |
 | 7.2 | Service running, bad credentials | Restore good credentials; wait one cycle | Logs `good`; no restart needed | A B C D |
 | 7.3 | Service running | Change `UPDATE_INTERVAL` to `60`; wait | Next sleep is ~60s | A B C D |
@@ -331,7 +335,7 @@ Suggested: **`io.github.macdaddyaz.ddns-agent`**. Confirm before starting.
 ### Changes by file
 
 | File | What changes |
-|------|-------------|
+| ------ | ------------- |
 | `Cargo.toml` | `[package] name` and `[[bin]] name` → `ddns-agent` |
 | `src/main.rs` | `#[command(name = ...)]` and `about` text |
 | `src/config.rs` | Env var names (`OPENDNS_*` → `DDNS_*`); all path strings (`opendns-updater` → `ddns-agent`); test assertions |
@@ -355,4 +359,5 @@ Suggested: **`io.github.macdaddyaz.ddns-agent`**. Confirm before starting.
 5. Rename local directory: `mv ~/Development/src/opendns-updater ~/Development/src/ddns-agent`
 
 ### Note
+
 `DEFAULT_API_URL` value (`https://updates.opendns.com/nic/update`) is unchanged — that's the upstream endpoint, not a project name. Renaming `OPENDNS_*` env vars is a **breaking change** for existing config files; acceptable at this stage since the project is pre-release.
