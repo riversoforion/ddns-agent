@@ -6,6 +6,7 @@ use crate::service::Mode;
 const LABEL: &str = "io.github.macdaddyaz.ddns-agent";
 const PLIST_TEMPLATE: &str =
     include_str!("../../assets/io.github.macdaddyaz.ddns-agent.plist.template");
+const BINARY_INSTALL_PATH: &str = "/usr/local/bin/ddns-agent";
 
 // ---------------------------------------------------------------------------
 // Public entry points
@@ -14,7 +15,9 @@ const PLIST_TEMPLATE: &str =
 pub fn install(mode: Mode) -> Result<(), Box<dyn std::error::Error>> {
     require_mode_privilege(mode)?;
 
-    let binary = current_binary()?;
+    let binary_dest = std::path::PathBuf::from(BINARY_INSTALL_PATH);
+    super::install_binary(&binary_dest)?;
+
     let log_dir = log_dir(mode);
     let plist_path = plist_path(mode);
 
@@ -25,7 +28,7 @@ pub fn install(mode: Mode) -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // Write plist.
-    let plist = render_plist(&binary, &log_dir);
+    let plist = render_plist(&binary_dest, &log_dir);
     std::fs::write(&plist_path, &plist)?;
     set_permissions(&plist_path, 0o644)?;
 
@@ -132,11 +135,6 @@ fn log_dir(mode: Mode) -> PathBuf {
         }
         Mode::Daemon => PathBuf::from("/var/log/ddns-agent"),
     }
-}
-
-fn current_binary() -> Result<PathBuf, Box<dyn std::error::Error>> {
-    let path = std::env::current_exe()?;
-    Ok(path)
 }
 
 // ---------------------------------------------------------------------------

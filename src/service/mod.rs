@@ -23,6 +23,25 @@ impl std::fmt::Display for Mode {
     }
 }
 
+/// Copies the running binary to `dest` if it isn't already there.
+/// Sets executable permissions on Unix (0o755).
+pub(super) fn install_binary(dest: &std::path::Path) -> Result<(), Box<dyn std::error::Error>> {
+    let src = std::env::current_exe()?;
+    if src.canonicalize().ok() != dest.canonicalize().ok() {
+        if let Some(parent) = dest.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::copy(&src, dest)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            std::fs::set_permissions(dest, std::fs::Permissions::from_mode(0o755))?;
+        }
+        println!("Installed binary to {}.", dest.display());
+    }
+    Ok(())
+}
+
 pub fn install(mode: Mode) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
     return macos::install(mode);

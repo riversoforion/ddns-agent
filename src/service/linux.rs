@@ -15,19 +15,8 @@ const CONFIG_DIR: &str = "/etc/ddns-agent";
 pub fn install() -> Result<(), Box<dyn std::error::Error>> {
     require_root()?;
 
-    let binary_src = current_binary()?;
     let binary_dest = PathBuf::from(BINARY_INSTALL_PATH);
-
-    // Copy binary to system path so DynamicUser can execute it, unless it is
-    // already running from there (copying a file onto itself truncates it).
-    if std::fs::canonicalize(&binary_src)?
-        != std::fs::canonicalize(&binary_dest).unwrap_or_default()
-    {
-        std::fs::copy(&binary_src, &binary_dest)?;
-        use std::os::unix::fs::PermissionsExt as _;
-        std::fs::set_permissions(&binary_dest, std::fs::Permissions::from_mode(0o755))?;
-        println!("Installed binary to {BINARY_INSTALL_PATH}.");
-    }
+    super::install_binary(&binary_dest)?;
 
     // Write unit file.
     let unit = render_unit(&binary_dest);
@@ -98,10 +87,6 @@ fn systemctl(args: &[&str]) -> Result<(), Box<dyn std::error::Error>> {
 
 fn unit_path() -> PathBuf {
     PathBuf::from(UNIT_DIR).join(UNIT_NAME)
-}
-
-fn current_binary() -> Result<PathBuf, Box<dyn std::error::Error>> {
-    Ok(std::env::current_exe()?)
 }
 
 fn render_unit(binary: &std::path::Path) -> String {

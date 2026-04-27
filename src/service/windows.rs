@@ -22,7 +22,8 @@ const SERVICE_DISPLAY_NAME: &str = "DDNS Agent";
 // ---------------------------------------------------------------------------
 
 pub fn install() -> Result<(), Box<dyn std::error::Error>> {
-    let binary = std::env::current_exe()?;
+    let binary_dest = binary_install_path();
+    super::install_binary(&binary_dest)?;
 
     let manager =
         ServiceManager::local_computer(None::<&str>, ServiceManagerAccess::CREATE_SERVICE)?;
@@ -33,7 +34,7 @@ pub fn install() -> Result<(), Box<dyn std::error::Error>> {
         service_type: ServiceType::OWN_PROCESS,
         start_type: ServiceStartType::AutoStart,
         error_control: ServiceErrorControl::Normal,
-        executable_path: binary,
+        executable_path: binary_dest,
         // The SCM will invoke: <binary> --service
         launch_arguments: vec![OsString::from("--service")],
         dependencies: vec![],
@@ -44,9 +45,16 @@ pub fn install() -> Result<(), Box<dyn std::error::Error>> {
     manager.create_service(&service_info, ServiceAccess::CHANGE_CONFIG)?;
 
     println!("Service '{SERVICE_NAME}' installed.");
-    println!("Start it with: sc start {SERVICE_NAME}");
+    println!("Start it with: Start-Service {SERVICE_NAME}");
     println!("Or open Services (services.msc) and start it from there.");
     Ok(())
+}
+
+fn binary_install_path() -> std::path::PathBuf {
+    let base = std::env::var("PROGRAMFILES").unwrap_or_else(|_| r"C:\Program Files".to_string());
+    std::path::PathBuf::from(base)
+        .join(SERVICE_NAME)
+        .join(format!("{SERVICE_NAME}.exe"))
 }
 
 pub fn uninstall() -> Result<(), Box<dyn std::error::Error>> {
