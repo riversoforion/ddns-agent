@@ -57,7 +57,7 @@ fn binary_install_path() -> std::path::PathBuf {
         .join(format!("{SERVICE_NAME}.exe"))
 }
 
-pub fn uninstall() -> Result<(), Box<dyn std::error::Error>> {
+pub fn uninstall(yes: bool) -> Result<(), Box<dyn std::error::Error>> {
     let manager = ServiceManager::local_computer(None::<&str>, ServiceManagerAccess::CONNECT)?;
 
     let service =
@@ -69,7 +69,37 @@ pub fn uninstall() -> Result<(), Box<dyn std::error::Error>> {
 
     service.delete()?;
     println!("Service '{SERVICE_NAME}' uninstalled.");
+
+    // Optionally remove the installed binary directory.
+    let binary_dir = binary_install_path()
+        .parent()
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(binary_install_path);
+    let binary_dir_str = binary_dir.to_string_lossy().into_owned();
+    if binary_dir.exists()
+        && super::confirm(&format!("Remove binary directory at {binary_dir_str}?"), yes)?
+    {
+        std::fs::remove_dir_all(&binary_dir)?;
+        println!("Removed {binary_dir_str}.");
+    }
+
+    // Optionally remove the config directory.
+    let config_dir = config_dir();
+    let config_dir_str = config_dir.to_string_lossy().into_owned();
+    if config_dir.exists()
+        && super::confirm(&format!("Remove config directory at {config_dir_str}?"), yes)?
+    {
+        std::fs::remove_dir_all(&config_dir)?;
+        println!("Removed {config_dir_str}.");
+    }
+
+    println!("Uninstalled.");
     Ok(())
+}
+
+fn config_dir() -> std::path::PathBuf {
+    let base = std::env::var("PROGRAMDATA").unwrap_or_else(|_| r"C:\ProgramData".to_string());
+    std::path::PathBuf::from(base).join(SERVICE_NAME)
 }
 
 // ---------------------------------------------------------------------------

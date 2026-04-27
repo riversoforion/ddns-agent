@@ -1,4 +1,3 @@
-use std::io::Write as _;
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -53,14 +52,18 @@ pub fn uninstall(yes: bool) -> Result<(), Box<dyn std::error::Error>> {
 
     // Optionally remove the installed binary.
     let binary_dest = PathBuf::from(BINARY_INSTALL_PATH);
-    if binary_dest.exists() && confirm(&format!("Remove binary at {BINARY_INSTALL_PATH}?"), yes)? {
+    if binary_dest.exists()
+        && super::confirm(&format!("Remove binary at {BINARY_INSTALL_PATH}?"), yes)?
+    {
         std::fs::remove_file(&binary_dest)?;
         println!("Removed {BINARY_INSTALL_PATH}.");
     }
 
     // Optionally remove the config directory.
     let config_dir = PathBuf::from(CONFIG_DIR);
-    if config_dir.exists() && confirm(&format!("Remove config directory at {CONFIG_DIR}?"), yes)? {
+    if config_dir.exists()
+        && super::confirm(&format!("Remove config directory at {CONFIG_DIR}?"), yes)?
+    {
         std::fs::remove_dir_all(&config_dir)?;
         println!("Removed {CONFIG_DIR}.");
     }
@@ -91,19 +94,6 @@ fn unit_path() -> PathBuf {
 
 fn render_unit(binary: &std::path::Path) -> String {
     UNIT_TEMPLATE.replace("__BINARY__", binary.to_str().unwrap_or("ddns-agent"))
-}
-
-/// Prompt the user with a yes/no question. Returns true if `yes` is set or they answer `y`/`Y`.
-fn confirm(prompt: &str, yes: bool) -> Result<bool, Box<dyn std::error::Error>> {
-    if yes {
-        println!("{prompt} y");
-        return Ok(true);
-    }
-    print!("{prompt} [y/N] ");
-    std::io::stdout().flush()?;
-    let mut input = String::new();
-    std::io::stdin().read_line(&mut input)?;
-    Ok(matches!(input.trim(), "y" | "Y"))
 }
 
 // ---------------------------------------------------------------------------

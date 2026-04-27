@@ -23,6 +23,21 @@ impl std::fmt::Display for Mode {
     }
 }
 
+/// Prompts the user with a yes/no question. Returns true if `yes` is set or
+/// the user answers `y`/`Y`.
+pub(super) fn confirm(prompt: &str, yes: bool) -> Result<bool, Box<dyn std::error::Error>> {
+    use std::io::Write as _;
+    if yes {
+        println!("{prompt} y");
+        return Ok(true);
+    }
+    print!("{prompt} [y/N] ");
+    std::io::stdout().flush()?;
+    let mut input = String::new();
+    std::io::stdin().read_line(&mut input)?;
+    Ok(matches!(input.trim(), "y" | "Y"))
+}
+
 /// Copies the running binary to `dest` if it isn't already there.
 /// Sets executable permissions on Unix (0o755).
 pub(super) fn install_binary(dest: &std::path::Path) -> Result<(), Box<dyn std::error::Error>> {
@@ -69,8 +84,7 @@ pub fn run_service_dispatcher() -> Result<(), Box<dyn std::error::Error>> {
 pub fn uninstall(mode: Mode, yes: bool) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
     {
-        let _ = yes;
-        macos::uninstall(mode)
+        macos::uninstall(mode, yes)
     }
     #[cfg(target_os = "linux")]
     {
@@ -79,8 +93,8 @@ pub fn uninstall(mode: Mode, yes: bool) -> Result<(), Box<dyn std::error::Error>
     }
     #[cfg(target_os = "windows")]
     {
-        let _ = (mode, yes);
-        windows::uninstall()
+        let _ = mode;
+        windows::uninstall(yes)
     }
     #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
     unimplemented!("unsupported platform");
