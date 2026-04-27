@@ -25,8 +25,19 @@ pub fn install() -> Result<(), Box<dyn std::error::Error>> {
     let binary_dest = binary_install_path();
     super::install_binary(&binary_dest)?;
 
-    let manager =
-        ServiceManager::local_computer(None::<&str>, ServiceManagerAccess::CREATE_SERVICE)?;
+    let manager = ServiceManager::local_computer(
+        None::<&str>,
+        ServiceManagerAccess::CONNECT | ServiceManagerAccess::CREATE_SERVICE,
+    )?;
+
+    // Remove any existing registration so re-install is idempotent.
+    if let Ok(existing) =
+        manager.open_service(SERVICE_NAME, ServiceAccess::STOP | ServiceAccess::DELETE)
+    {
+        let _ = existing.stop();
+        std::thread::sleep(Duration::from_secs(1));
+        existing.delete()?;
+    }
 
     let service_info = ServiceInfo {
         name: OsString::from(SERVICE_NAME),
@@ -57,18 +68,34 @@ fn binary_install_path() -> std::path::PathBuf {
         .join(format!("{SERVICE_NAME}.exe"))
 }
 
+// ERROR_SERVICE_DOES_NOT_EXIST (1060): service not found in SCM.
+const ERROR_SERVICE_DOES_NOT_EXIST: i32 = 1060;
+
+fn is_service_not_found(e: &windows_service::Error) -> bool {
+    match e {
+        windows_service::Error::Winapi(io_err) => {
+            io_err.raw_os_error() == Some(ERROR_SERVICE_DOES_NOT_EXIST)
+        }
+        _ => false,
+    }
+}
+
 pub fn uninstall(yes: bool) -> Result<(), Box<dyn std::error::Error>> {
     let manager = ServiceManager::local_computer(None::<&str>, ServiceManagerAccess::CONNECT)?;
 
-    let service =
-        manager.open_service(SERVICE_NAME, ServiceAccess::STOP | ServiceAccess::DELETE)?;
-
-    // Stop the service if it's running; ignore errors (may already be stopped).
-    let _ = service.stop();
-    std::thread::sleep(Duration::from_secs(1));
-
-    service.delete()?;
-    println!("Service '{SERVICE_NAME}' uninstalled.");
+    match manager.open_service(SERVICE_NAME, ServiceAccess::STOP | ServiceAccess::DELETE) {
+        Ok(service) => {
+            // Stop the service if it's running; ignore errors (may already be stopped).
+            let _ = service.stop();
+            std::thread::sleep(Duration::from_secs(1));
+            service.delete()?;
+            println!("Service '{SERVICE_NAME}' uninstalled.");
+        }
+        Err(e) if is_service_not_found(&e) => {
+            eprintln!("Service '{SERVICE_NAME}' not found — nothing to uninstall.");
+        }
+        Err(e) => return Err(e.into()),
+    }
 
     // Optionally remove the installed binary directory.
     let binary_dir = binary_install_path()
