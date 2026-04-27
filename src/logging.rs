@@ -1,11 +1,7 @@
 /// Initialise logging.
 ///
-/// Unix: tracing-subscriber writes INFO+ to stdout; WARN+ also goes to stderr
-/// via the default behaviour of tracing-subscriber's fmt layer (events are
-/// written to stderr when the level is WARN or ERROR if we use `with_writer`).
-///
-/// In practice launchd and systemd capture stdout/stderr to separate log files,
-/// so we keep it simple: everything goes to stderr-aware fmt with timestamps.
+/// Unix: writes to stdout so launchd/systemd route output to the primary log
+/// file (StandardOutPath / journal) rather than the error log.
 ///
 /// Windows: tracing-appender writes to a daily-rotating file under
 /// %PROGRAMDATA%\ddns-agent\logs\.
@@ -20,7 +16,7 @@ pub fn init() {
                 EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
             )
             .with_target(false)
-            .with_writer(std::io::stderr)
+            .with_writer(std::io::stdout)
             .init();
     }
 
