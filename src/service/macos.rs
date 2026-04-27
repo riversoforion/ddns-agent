@@ -68,8 +68,7 @@ pub fn uninstall(mode: Mode, yes: bool) -> Result<(), Box<dyn std::error::Error>
 
     // Optionally remove the installed binary.
     let binary = PathBuf::from(BINARY_INSTALL_PATH);
-    if binary.exists()
-        && super::confirm(&format!("Remove binary at {BINARY_INSTALL_PATH}?"), yes)?
+    if binary.exists() && super::confirm(&format!("Remove binary at {BINARY_INSTALL_PATH}?"), yes)?
     {
         std::fs::remove_file(&binary)?;
         println!("Removed {BINARY_INSTALL_PATH}.");
@@ -79,7 +78,10 @@ pub fn uninstall(mode: Mode, yes: bool) -> Result<(), Box<dyn std::error::Error>
     let config_dir = config_dir(mode);
     let config_dir_str = config_dir.to_string_lossy();
     if config_dir.exists()
-        && super::confirm(&format!("Remove config directory at {config_dir_str}?"), yes)?
+        && super::confirm(
+            &format!("Remove config directory at {config_dir_str}?"),
+            yes,
+        )?
     {
         std::fs::remove_dir_all(&config_dir)?;
         println!("Removed {config_dir_str}.");

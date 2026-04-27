@@ -238,7 +238,7 @@ UPDATE_INTERVAL=300
 
 | # | Setup | Steps | Expected | Platforms |
 | --- | ------- | ------- | ---------- | ----------- |
-| 3.1 | Valid config | `ddns-agent run` | Starts loop; logs first update attempt to stderr | A B C D |
+| 3.1 | Valid config | `ddns-agent run` | Starts loop; logs first update attempt to stdout | A B C D |
 | 3.2 | Valid config, correct credentials | Let run one cycle | Logs `good` response | A B C D |
 | 3.3 | Wrong password | `ddns-agent run` | Logs `badauth` warning; continues loop | A B C D |
 | 3.4 | Invalid network label | `ddns-agent run` | Logs `nohost` warning; continues loop | A B C D |
@@ -254,12 +254,13 @@ UPDATE_INTERVAL=300
 
 | # | Steps | Expected |
 | --- | ------- | ---------- |
-| 4.1 | `ddns-agent install` | Plist at `~/Library/LaunchAgents/io.github.macdaddyaz.ddns-agent.plist`; service started; hints printed |
+| 4.1 | `ddns-agent install` | Plist at `~/Library/LaunchAgents/io.github.macdaddyaz.ddns-agent.plist`; service started; hints printed; binary at `/usr/local/bin/ddns-agent` |
 | 4.2 | Check plist permissions | `ls -l` → `rw-r--r--` (0644) |
 | 4.3 | Verify running | `launchctl list \| grep ddns-agent` → entry with PID |
-| 4.4 | Check logs | `tail -f ~/Library/Logs/ddns-agent/updater.log` → update output visible |
+| 4.4 | Check logs | `tail -f ~/Library/Logs/ddns-agent/updater.log` → update output visible; `updater.error.log` absent or empty during normal operation |
 | 4.5 | Re-install | `ddns-agent install` again → old service unloaded and reloaded; no error |
-| 4.6 | Uninstall | `ddns-agent uninstall` → service stopped, plist removed |
+| 4.6 | Uninstall | `ddns-agent uninstall` → prompts to remove binary and config dir; service stopped, plist removed |
+| 4.6a | Uninstall with `--yes` | `ddns-agent uninstall --yes` → binary and config dir removed without prompts |
 | 4.7 | Uninstall when not installed | Completes without error |
 
 **Daemon mode (requires sudo)**
@@ -278,11 +279,12 @@ UPDATE_INTERVAL=300
 | # | Steps | Expected |
 | --- | ------- | ---------- |
 | 5.1 | `ddns-agent install` (no sudo) | Error: must run as root |
-| 5.2 | `sudo ddns-agent install` | Unit at `/etc/systemd/system/ddns-agent.service`; enabled and started; hints printed |
+| 5.2 | `sudo ddns-agent install` | Unit at `/etc/systemd/system/ddns-agent.service`; binary at `/usr/local/bin/ddns-agent`; enabled and started; hints printed |
 | 5.3 | Verify running | `systemctl status ddns-agent` → active (running) |
 | 5.4 | Check logs | `journalctl -u ddns-agent -f` → update output visible |
 | 5.5 | Re-install | `sudo ddns-agent install` again → no error |
-| 5.6 | Uninstall | `sudo ddns-agent uninstall` → stopped, disabled, unit removed |
+| 5.6 | Uninstall | `sudo ddns-agent uninstall` → prompts to remove binary and config dir; stopped, disabled, unit removed |
+| 5.6a | Uninstall with `--yes` | `sudo ddns-agent uninstall --yes` → binary and config dir removed without prompts |
 | 5.7 | Uninstall when not installed | Completes without error |
 | 5.8 | Confirm DynamicUser | `systemctl cat ddns-agent` → `DynamicUser=yes`; not running as root |
 
@@ -291,15 +293,16 @@ UPDATE_INTERVAL=300
 | # | Steps | Expected |
 | --- | ------- | ---------- |
 | 6.1 | `ddns-agent install` (non-admin) | Windows UAC prompt; install succeeds after confirmation |
-| 6.2 | `ddns-agent install` (admin) | Service registered; `Get-Service ddns-agent` → Stopped |
+| 6.2 | `ddns-agent install` (admin) | Service registered; binary at `%PROGRAMFILES%\ddns-agent\ddns-agent.exe`; `Get-Service ddns-agent` → Stopped |
 | 6.3 | Verify service config | `Get-Service ddns-agent` → Status is `Stopped`; StartType is `Automatic` |
 | 6.4 | Check logs | `%PROGRAMDATA%\ddns-agent\logs\updater.log` exists and has update entries |
 | 6.5 | Stop via SCM | `Stop-Service ddns-agent` → stops cleanly |
 | 6.6 | Start via SCM | `Start-Service ddns-agent` → resumes loop |
 | 6.7 | Survive reboot | Reboot → auto-starts; verify with `Get-Service ddns-agent` |
-| 6.8 | Re-install | `ddns-agent install` again → note behavior |
-| 6.9 | Uninstall (admin) | `ddns-agent uninstall` → service removed |
-| 6.10 | Uninstall when not installed | Completes without error |
+| 6.8 | Re-install | `ddns-agent install` again → old registration removed and recreated; no error |
+| 6.9 | Uninstall (admin) | `ddns-agent uninstall` → prompts to remove binary dir and config dir; service removed |
+| 6.9a | Uninstall with `--yes` | `ddns-agent uninstall --yes` → binary dir and config dir removed without prompts |
+| 6.10 | Uninstall when not installed | Prints notice; completes without error |
 
 ### 7. Live Config Reload (Service Mode)
 

@@ -104,7 +104,10 @@ pub fn uninstall(yes: bool) -> Result<(), Box<dyn std::error::Error>> {
         .unwrap_or_else(binary_install_path);
     let binary_dir_str = binary_dir.to_string_lossy().into_owned();
     if binary_dir.exists()
-        && super::confirm(&format!("Remove binary directory at {binary_dir_str}?"), yes)?
+        && super::confirm(
+            &format!("Remove binary directory at {binary_dir_str}?"),
+            yes,
+        )?
     {
         std::fs::remove_dir_all(&binary_dir)?;
         println!("Removed {binary_dir_str}.");
@@ -114,7 +117,10 @@ pub fn uninstall(yes: bool) -> Result<(), Box<dyn std::error::Error>> {
     let config_dir = config_dir();
     let config_dir_str = config_dir.to_string_lossy().into_owned();
     if config_dir.exists()
-        && super::confirm(&format!("Remove config directory at {config_dir_str}?"), yes)?
+        && super::confirm(
+            &format!("Remove config directory at {config_dir_str}?"),
+            yes,
+        )?
     {
         std::fs::remove_dir_all(&config_dir)?;
         println!("Removed {config_dir_str}.");
