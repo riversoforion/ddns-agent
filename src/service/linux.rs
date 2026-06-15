@@ -14,6 +14,10 @@ const CONFIG_DIR: &str = "/etc/ddns-agent";
 pub fn install() -> Result<(), Box<dyn std::error::Error>> {
     require_root()?;
 
+    // Stop any running instance before replacing the binary; Linux rejects
+    // writes to an executable that is currently mapped (ETXTBSY).
+    let _ = systemctl(&["stop", UNIT_NAME]);
+
     let binary_dest = PathBuf::from(BINARY_INSTALL_PATH);
     super::install_binary(&binary_dest)?;
 

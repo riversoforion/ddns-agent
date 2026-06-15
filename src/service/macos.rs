@@ -28,8 +28,6 @@ pub fn install(mode: Mode) -> Result<(), Box<dyn std::error::Error>> {
     require_mode_privilege(mode)?;
 
     let binary_dest = binary_install_path(mode);
-    super::install_binary(&binary_dest)?;
-
     let log_dir = log_dir(mode);
     let plist_path = plist_path(mode);
 
@@ -39,17 +37,21 @@ pub fn install(mode: Mode) -> Result<(), Box<dyn std::error::Error>> {
         std::fs::create_dir_all(parent)?;
     }
 
-    // Write plist.
-    let plist = render_plist(&binary_dest, &log_dir);
-    std::fs::write(&plist_path, &plist)?;
-    set_permissions(&plist_path, 0o644)?;
-
-    // Unload any existing instance so re-installation is idempotent.
+    // Unload any existing instance before replacing the binary to avoid
+    // ETXTBSY if the OS refuses to overwrite a mapped executable.
     let domain = launchctl_domain(mode);
     let service_target = format!("{domain}/{LABEL}");
     if service_loaded(&service_target) {
         bootout(&domain, &plist_path)?;
     }
+
+    // Binary replacement is now safe.
+    super::install_binary(&binary_dest)?;
+
+    // Write plist.
+    let plist = render_plist(&binary_dest, &log_dir);
+    std::fs::write(&plist_path, &plist)?;
+    set_permissions(&plist_path, 0o644)?;
 
     // Bootstrap the service.
     bootstrap(&domain, &plist_path)?;
