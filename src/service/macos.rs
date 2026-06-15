@@ -6,7 +6,19 @@ use crate::service::Mode;
 const LABEL: &str = "io.github.macdaddyaz.ddns-agent";
 const PLIST_TEMPLATE: &str =
     include_str!("../../assets/io.github.macdaddyaz.ddns-agent.plist.template");
-const BINARY_INSTALL_PATH: &str = "/usr/local/bin/ddns-agent";
+
+// Agent mode installs to a user-writable path so no root is required.
+// Daemon mode uses the system-wide path (install already requires sudo).
+fn binary_install_path(mode: Mode) -> PathBuf {
+    match mode {
+        Mode::Agent => {
+            let mut p = dirs_next::home_dir().expect("cannot determine home directory");
+            p.push(".local/bin/ddns-agent");
+            p
+        }
+        Mode::Daemon => PathBuf::from("/usr/local/bin/ddns-agent"),
+    }
+}
 
 // ---------------------------------------------------------------------------
 // Public entry points
@@ -15,7 +27,7 @@ const BINARY_INSTALL_PATH: &str = "/usr/local/bin/ddns-agent";
 pub fn install(mode: Mode) -> Result<(), Box<dyn std::error::Error>> {
     require_mode_privilege(mode)?;
 
-    let binary_dest = std::path::PathBuf::from(BINARY_INSTALL_PATH);
+    let binary_dest = binary_install_path(mode);
     super::install_binary(&binary_dest)?;
 
     let log_dir = log_dir(mode);
@@ -45,6 +57,12 @@ pub fn install(mode: Mode) -> Result<(), Box<dyn std::error::Error>> {
     println!("Installed ({mode} mode).");
     println!("Check status : launchctl print {service_target}");
     println!("Watch logs   : tail -f {}/updater.log", log_dir.display());
+    if mode == Mode::Agent {
+        println!(
+            "Note         : binary installed to {}; add ~/.local/bin to PATH if needed",
+            binary_dest.display()
+        );
+    }
     Ok(())
 }
 
@@ -67,11 +85,11 @@ pub fn uninstall(mode: Mode, yes: bool) -> Result<(), Box<dyn std::error::Error>
     }
 
     // Optionally remove the installed binary.
-    let binary = PathBuf::from(BINARY_INSTALL_PATH);
-    if binary.exists() && super::confirm(&format!("Remove binary at {BINARY_INSTALL_PATH}?"), yes)?
-    {
+    let binary = binary_install_path(mode);
+    let binary_str = binary.to_string_lossy();
+    if binary.exists() && super::confirm(&format!("Remove binary at {binary_str}?"), yes)? {
         std::fs::remove_file(&binary)?;
-        println!("Removed {BINARY_INSTALL_PATH}.");
+        println!("Removed {binary_str}.");
     }
 
     // Optionally remove the config directory.

@@ -52,7 +52,7 @@ fn main() {
     // clap parses the arguments so the dispatcher can take over immediately.
     #[cfg(target_os = "windows")]
     if std::env::args().any(|a| a == "--service") {
-        logging::init();
+        logging::init(true);
         if let Err(e) = service::run_service_dispatcher() {
             eprintln!("error: {e}");
             std::process::exit(1);
@@ -61,7 +61,7 @@ fn main() {
     }
 
     let cli = Cli::parse();
-    logging::init();
+    logging::init(false);
     let result = match cli.command {
         Commands::Run => updater::run(),
         Commands::Install { mode } => service::install(mode),
