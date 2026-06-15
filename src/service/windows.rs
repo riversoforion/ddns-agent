@@ -22,15 +22,14 @@ const SERVICE_DISPLAY_NAME: &str = "DDNS Agent";
 // ---------------------------------------------------------------------------
 
 pub fn install() -> Result<(), Box<dyn std::error::Error>> {
-    let binary_dest = binary_install_path();
-    super::install_binary(&binary_dest)?;
-
     let manager = ServiceManager::local_computer(
         None::<&str>,
         ServiceManagerAccess::CONNECT | ServiceManagerAccess::CREATE_SERVICE,
     )?;
 
-    // Remove any existing registration so re-install is idempotent.
+    // Stop and remove any existing registration before replacing the binary.
+    // Windows locks a running .exe, so the file copy must happen after the
+    // process is no longer running (same ETXTBSY class of error as Linux).
     if let Ok(existing) =
         manager.open_service(SERVICE_NAME, ServiceAccess::STOP | ServiceAccess::DELETE)
     {
@@ -38,6 +37,9 @@ pub fn install() -> Result<(), Box<dyn std::error::Error>> {
         std::thread::sleep(Duration::from_secs(1));
         existing.delete()?;
     }
+
+    let binary_dest = binary_install_path();
+    super::install_binary(&binary_dest)?;
 
     let service_info = ServiceInfo {
         name: OsString::from(SERVICE_NAME),

@@ -41,7 +41,7 @@ enum Commands {
         /// Service mode (macOS only)
         #[arg(long, value_enum, default_value_t = Mode::Agent)]
         mode: Mode,
-        /// Remove the installed binary and config without prompting (Linux only)
+        /// Remove the installed binary and config without prompting
         #[arg(long, short = 'y')]
         yes: bool,
     },
