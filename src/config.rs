@@ -16,7 +16,7 @@ impl fmt::Display for ConfigError {
         match self {
             ConfigError::NotFound(p) => write!(
                 f,
-                "config file not found: {}\n  Copy assets/config.example to that path and fill in your credentials.",
+                "config file not found: {}\n  Copy config.example to that path and fill in your credentials.",
                 p.display()
             ),
             ConfigError::Parse(msg) => write!(f, "failed to parse config: {msg}"),
