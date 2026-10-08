@@ -21,11 +21,28 @@ const SERVICE_DISPLAY_NAME: &str = "DDNS Agent";
 // Public entry points (install / uninstall)
 // ---------------------------------------------------------------------------
 
+// ERROR_ACCESS_DENIED (5): the process isn't elevated.
+const ERROR_ACCESS_DENIED: i32 = 5;
+
+fn is_access_denied(e: &windows_service::Error) -> bool {
+    matches!(e, windows_service::Error::Winapi(io_err)
+        if io_err.raw_os_error() == Some(ERROR_ACCESS_DENIED))
+}
+
+fn require_admin_hint(e: windows_service::Error) -> Box<dyn std::error::Error> {
+    if is_access_denied(&e) {
+        "access denied: run this command from an elevated (Administrator) PowerShell".into()
+    } else {
+        e.into()
+    }
+}
+
 pub fn install() -> Result<(), Box<dyn std::error::Error>> {
     let manager = ServiceManager::local_computer(
         None::<&str>,
         ServiceManagerAccess::CONNECT | ServiceManagerAccess::CREATE_SERVICE,
-    )?;
+    )
+    .map_err(require_admin_hint)?;
 
     // Stop and remove any existing registration before replacing the binary.
     // Windows locks a running .exe, so the file copy must happen after the
@@ -96,7 +113,7 @@ pub fn uninstall(yes: bool) -> Result<(), Box<dyn std::error::Error>> {
         Err(e) if is_service_not_found(&e) => {
             eprintln!("Service '{SERVICE_NAME}' not found — nothing to uninstall.");
         }
-        Err(e) => return Err(e.into()),
+        Err(e) => return Err(require_admin_hint(e)),
     }
 
     // Optionally remove the installed binary directory.

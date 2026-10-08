@@ -69,6 +69,13 @@ fn main() {
     };
     if let Err(e) = result {
         eprintln!("error: {e}");
+        // Wrapper errors (e.g. windows_service::Error::Winapi) hide the real
+        // cause in `source()`, so print the whole chain.
+        let mut source = e.source();
+        while let Some(cause) = source {
+            eprintln!("  caused by: {cause}");
+            source = cause.source();
+        }
         std::process::exit(1);
     }
 }
