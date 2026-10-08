@@ -18,5 +18,8 @@ $RECYCLE.BIN/
 # VS Code
 *.code-workspace
 
+# JetBrains
+.idea/
+
 # Claude Code
 .claude/settings.local.json
