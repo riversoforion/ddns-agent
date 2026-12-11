@@ -4,7 +4,7 @@
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>io.github.macdaddyaz.ddns-agent</string>
+    <string>io.github.riversoforion.ddns-agent</string>
 
     <key>Program</key>
     <string>__BINARY__</string>

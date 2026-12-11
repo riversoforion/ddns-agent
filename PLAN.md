@@ -254,7 +254,7 @@ UPDATE_INTERVAL=300
 
 | # | Steps | Expected |
 | --- | ------- | ---------- |
-| 4.1 | `ddns-agent install` | Plist at `~/Library/LaunchAgents/io.github.macdaddyaz.ddns-agent.plist`; service started; hints printed; binary at `/usr/local/bin/ddns-agent` |
+| 4.1 | `ddns-agent install` | Plist at `~/Library/LaunchAgents/io.github.riversoforion.ddns-agent.plist`; service started; hints printed; binary at `/usr/local/bin/ddns-agent` |
 | 4.2 | Check plist permissions | `ls -l` → `rw-r--r--` (0644) |
 | 4.3 | Verify running | `launchctl list \| grep ddns-agent` → entry with PID |
 | 4.4 | Check logs | `tail -f ~/Library/Logs/ddns-agent/updater.log` → update output visible; `updater.error.log` absent or empty during normal operation |
@@ -268,7 +268,7 @@ UPDATE_INTERVAL=300
 | # | Steps | Expected |
 | --- | ------- | ---------- |
 | 4.8 | `ddns-agent install --mode daemon` (no sudo) | Error: must run as root |
-| 4.9 | `sudo ddns-agent install --mode daemon` | Plist at `/Library/LaunchDaemons/io.github.macdaddyaz.ddns-agent.plist`; service started |
+| 4.9 | `sudo ddns-agent install --mode daemon` | Plist at `/Library/LaunchDaemons/io.github.riversoforion.ddns-agent.plist`; service started |
 | 4.10 | Check config path | Reads from `/etc/ddns-agent/config` |
 | 4.11 | Check log path | Logs at `/var/log/ddns-agent/` |
 | 4.12 | `sudo ddns-agent uninstall --mode daemon` | Service stopped, plist removed |
@@ -331,7 +331,7 @@ Complete after alpha testing passes. Ignore historical commits — this is a cle
 ### Decision required first
 
 **macOS plist bundle ID** — convention for GitHub-hosted projects is `io.github.<username>.<project>`.
-Suggested: **`io.github.macdaddyaz.ddns-agent`**. Confirm before starting.
+Suggested: **`io.github.riversoforion.ddns-agent`**. Confirm before starting.
 
 ### Changes by file
 

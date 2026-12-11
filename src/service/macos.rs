@@ -3,9 +3,9 @@ use std::process::Command;
 
 use crate::service::Mode;
 
-const LABEL: &str = "io.github.macdaddyaz.ddns-agent";
+const LABEL: &str = "io.github.riversoforion.ddns-agent";
 const PLIST_TEMPLATE: &str =
-    include_str!("../../assets/io.github.macdaddyaz.ddns-agent.plist.template");
+    include_str!("../../assets/io.github.riversoforion.ddns-agent.plist.template");
 
 // Agent mode installs to a user-writable path so no root is required.
 // Daemon mode uses the system-wide path (install already requires sudo).
