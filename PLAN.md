@@ -290,7 +290,7 @@ UPDATE_INTERVAL=300
 | 5.8 | Confirm DynamicUser | `systemctl cat ddns-agent` → `DynamicUser=yes`; not running as root |
 | 5.9 | Root-only config is readable | Config `root:root` 0600; `sudo ddns-agent install` → `systemctl cat ddns-agent` shows `LoadCredential=config:/etc/ddns-agent/config`; `journalctl -u ddns-agent` shows a `good` response and no `Permission denied` |
 | 5.10 | Install with no config | Remove `/etc/ddns-agent/config`; `sudo ddns-agent install` → error naming the missing path; nothing started |
-| 5.11 | Invalid config at startup | Config missing `DDNS_USERNAME`; `sudo systemctl restart ddns-agent` → service shows `failed` (not `active (running)`); journal names the missing key |
+| 5.11 | Invalid config at startup | Config missing `DDNS_USERNAME`; `sudo systemctl restart ddns-agent` → unit never reaches `active (running)` (it sits in `activating (auto-restart)` under `Restart=on-failure`); journal names the missing key; restoring the config recovers it automatically |
 
 ### 6. Service Installation — Windows (C and D)
 
