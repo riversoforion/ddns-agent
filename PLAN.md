@@ -77,6 +77,7 @@ ExecStart=/usr/local/bin/opendns-updater run
 Restart=on-failure
 RestartSec=10
 DynamicUser=yes
+LoadCredential=config:/etc/opendns-updater/config
 
 [Install]
 WantedBy=multi-user.target
@@ -287,6 +288,9 @@ UPDATE_INTERVAL=300
 | 5.6a | Uninstall with `--yes` | `sudo ddns-agent uninstall --yes` → binary and config dir removed without prompts |
 | 5.7 | Uninstall when not installed | Completes without error |
 | 5.8 | Confirm DynamicUser | `systemctl cat ddns-agent` → `DynamicUser=yes`; not running as root |
+| 5.9 | Root-only config is readable | Config `root:root` 0600; `sudo ddns-agent install` → `systemctl cat ddns-agent` shows `LoadCredential=config:/etc/ddns-agent/config`; `journalctl -u ddns-agent` shows a `good` response and no `Permission denied` |
+| 5.10 | Install with no config | Remove `/etc/ddns-agent/config`; `sudo ddns-agent install` → error naming the missing path; nothing started |
+| 5.11 | Invalid config at startup | Config missing `DDNS_USERNAME`; `sudo systemctl restart ddns-agent` → service shows `failed` (not `active (running)`); journal names the missing key |
 
 ### 6. Service Installation — Windows (C and D)
 
@@ -311,6 +315,8 @@ UPDATE_INTERVAL=300
 | 7.1 | Service running | Edit config to bad credentials; wait one cycle | Logs `badauth`; service stays running | A B C D |
 | 7.2 | Service running, bad credentials | Restore good credentials; wait one cycle | Logs `good`; no restart needed | A B C D |
 | 7.3 | Service running | Change `UPDATE_INTERVAL` to `60`; wait | Next sleep is ~60s | A B C D |
+
+On Linux (B), systemd passes the config to the service as a credential copied at start, so each edit in 7.1–7.3 needs `sudo systemctl restart ddns-agent` before waiting. Without the restart, the service keeps using the old values.
 
 ### 8. Platform-Specific Edge Cases
 

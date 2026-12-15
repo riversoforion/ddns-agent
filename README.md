@@ -9,7 +9,7 @@ A single native binary with no runtime dependencies. Runs as a background servic
 | Platform | Architecture | Service mechanism |
 |----------|-------------|-------------------|
 | macOS | aarch64, x86_64 | LaunchAgent (user) or LaunchDaemon (system) |
-| Linux | x86_64, aarch64 | systemd |
+| Linux | x86_64, aarch64 | systemd (≥ 250) |
 | Windows | x86_64, aarch64 | Windows Service |
 
 ## Installation
@@ -44,6 +44,10 @@ Lock down the file after creating it:
 # macOS / Linux
 chmod 600 /path/to/config
 
+# Linux / macOS LaunchDaemon: the file must be owned by root
+sudo chown root:root /etc/ddns-agent/config    # Linux
+sudo chown root:wheel /etc/ddns-agent/config   # macOS
+
 # Windows (PowerShell)
 icacls "$env:PROGRAMDATA\ddns-agent\config" /inheritance:r /grant:r "$env:USERNAME:(R)"
 ```
@@ -71,7 +75,7 @@ ddns-agent install
 launchctl list | grep ddns
 tail -f ~/Library/Logs/ddns-agent/updater.log
 
-# Linux
+# Linux (check the journal for a `good` response; status alone doesn't confirm updates succeed)
 systemctl status ddns-agent
 journalctl -u ddns-agent -f
 
@@ -107,6 +111,10 @@ Useful for testing config or verifying connectivity before installing as a servi
 ## Configuration
 
 The config file is re-read on every update cycle — you can edit credentials or the update interval without restarting the service.
+
+**Linux exception:** the service runs as an unprivileged dynamic user that cannot read the root-only config directly. systemd passes it a private copy (via `LoadCredential=`) when the service starts, so after editing the config run `sudo systemctl restart ddns-agent`.
+
+If the config is missing or invalid when the service starts, it exits with an error, so the service manager shows it as failed. Problems introduced while it is running are logged and retried each cycle.
 
 | Field | Required | Default | Notes |
 |-------|----------|---------|-------|

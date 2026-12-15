@@ -4,7 +4,11 @@
 #
 # SECURITY: After creating the file, lock it down:
 #   sudo chmod 600 /etc/ddns-agent/config
-#   sudo chown root:wheel /etc/ddns-agent/config
+#   sudo chown root:root  /etc/ddns-agent/config   # Linux
+#   sudo chown root:wheel /etc/ddns-agent/config   # macOS (LaunchDaemon)
+#
+# On Linux, systemd hands the service a private copy of this file at start,
+# so run `sudo systemctl restart ddns-agent` after editing it.
 #
 # Format: KEY=value  (no spaces around =, no quotes required for simple values)
 # Lines starting with # are ignored.

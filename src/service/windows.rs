@@ -201,18 +201,23 @@ fn run_service() -> Result<(), Box<dyn std::error::Error>> {
     })?;
 
     // Run the update loop with the SCM-controlled stop flag.
-    crate::updater::run_loop(stop)?;
+    let result = crate::updater::run_loop(stop);
 
-    // Report Stopped to SCM.
+    // Report Stopped to SCM, with a non-zero exit code if the loop failed
+    // (e.g. config unreadable at startup) so the failure is visible.
     status_handle.set_service_status(ServiceStatus {
         service_type: ServiceType::OWN_PROCESS,
         current_state: ServiceState::Stopped,
         controls_accepted: ServiceControlAccept::empty(),
-        exit_code: ServiceExitCode::Win32(0),
+        exit_code: if result.is_ok() {
+            ServiceExitCode::Win32(0)
+        } else {
+            ServiceExitCode::ServiceSpecific(1)
+        },
         checkpoint: 0,
         wait_hint: Duration::default(),
         process_id: None,
     })?;
 
-    Ok(())
+    result
 }

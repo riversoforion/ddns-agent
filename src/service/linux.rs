@@ -14,6 +14,13 @@ const CONFIG_DIR: &str = "/etc/ddns-agent";
 pub fn install() -> Result<(), Box<dyn std::error::Error>> {
     require_root()?;
 
+    // The unit loads the config via LoadCredential=, so systemd refuses to
+    // start the service if it's missing. Fail here with a clearer message.
+    let config_path = PathBuf::from(CONFIG_DIR).join("config");
+    if !config_path.exists() {
+        return Err(crate::config::ConfigError::NotFound(config_path).into());
+    }
+
     // Stop any running instance before replacing the binary; Linux rejects
     // writes to an executable that is currently mapped (ETXTBSY).
     let _ = systemctl(&["stop", UNIT_NAME]);
@@ -34,6 +41,7 @@ pub fn install() -> Result<(), Box<dyn std::error::Error>> {
     println!("Installed and started {UNIT_NAME}.");
     println!("Check status : systemctl status {UNIT_NAME}");
     println!("Watch logs   : journalctl -fu {UNIT_NAME}");
+    println!("After editing {CONFIG_DIR}/config, run: systemctl restart {UNIT_NAME}");
     Ok(())
 }
 

@@ -7,7 +7,6 @@ use tracing::{error, info, warn};
 use crate::config::Config;
 
 const ABUSE_BACKOFF_SECS: u64 = 3600;
-const FALLBACK_INTERVAL_SECS: u64 = 300;
 
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     // Set up a stop flag toggled by SIGTERM / SIGINT on Unix.
@@ -19,23 +18,29 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         signal_hook::flag::register(signal_hook::consts::SIGINT, Arc::clone(&stop))?;
     }
 
-    #[cfg(target_os = "linux")]
-    let _ = sd_notify::notify(&[sd_notify::NotifyState::Ready]);
-
     run_loop(stop)
 }
 
 /// Run the update loop with a caller-supplied stop flag.
 ///
 /// Used on Windows so the SCM stop handler can inject its own flag.
+///
+/// Fails immediately if the config can't be loaded at startup, so the service
+/// manager reports the failure instead of showing a healthy service that
+/// silently retries. Later load failures are logged and retried.
 pub(crate) fn run_loop(stop: Arc<AtomicBool>) -> Result<(), Box<dyn std::error::Error>> {
+    let initial = Config::load()?;
+
+    #[cfg(target_os = "linux")]
+    let _ = sd_notify::notify(&[sd_notify::NotifyState::Ready]);
+
     let client = reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(15))
         .build()?;
 
     // Tracks the last successfully loaded interval so we have a sensible sleep
     // duration even when the config file is temporarily unreadable.
-    let mut fallback_interval = FALLBACK_INTERVAL_SECS;
+    let mut fallback_interval = initial.update_interval;
 
     loop {
         if stop.load(Ordering::Relaxed) {

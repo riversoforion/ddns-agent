@@ -89,7 +89,7 @@ impl Config {
         }
         #[cfg(target_os = "linux")]
         {
-            PathBuf::from("/etc/ddns-agent/config")
+            linux_path(std::env::var_os("CREDENTIALS_DIRECTORY"))
         }
         #[cfg(target_os = "windows")]
         {
@@ -101,6 +101,18 @@ impl Config {
         {
             unimplemented!("unsupported platform");
         }
+    }
+}
+
+/// Under systemd the unit passes the root-only config to the service via
+/// `LoadCredential=config:/etc/ddns-agent/config`, which places a copy readable
+/// by the service's DynamicUser in `$CREDENTIALS_DIRECTORY`. Outside systemd
+/// (e.g. `sudo ddns-agent run`) fall back to the file itself.
+#[cfg(target_os = "linux")]
+fn linux_path(credentials_dir: Option<std::ffi::OsString>) -> PathBuf {
+    match credentials_dir {
+        Some(dir) if !dir.is_empty() => PathBuf::from(dir).join("config"),
+        _ => PathBuf::from("/etc/ddns-agent/config"),
     }
 }
 
@@ -201,7 +213,20 @@ mod tests {
 
     #[test]
     #[cfg(target_os = "linux")]
-    fn path_linux_is_etc() {
-        assert_eq!(Config::path(), PathBuf::from("/etc/ddns-agent/config"));
+    fn path_linux_defaults_to_etc() {
+        assert_eq!(linux_path(None), PathBuf::from("/etc/ddns-agent/config"));
+        assert_eq!(
+            linux_path(Some("".into())),
+            PathBuf::from("/etc/ddns-agent/config")
+        );
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn path_linux_uses_systemd_credentials_dir() {
+        assert_eq!(
+            linux_path(Some("/run/credentials/ddns-agent.service".into())),
+            PathBuf::from("/run/credentials/ddns-agent.service/config")
+        );
     }
 }
