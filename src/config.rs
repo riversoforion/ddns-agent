@@ -1,5 +1,6 @@
+use std::collections::HashMap;
 use std::fmt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Debug)]
 pub enum ConfigError {
@@ -44,25 +45,44 @@ pub struct Config {
 impl Config {
     /// Load config from the platform-default path.
     pub fn load() -> Result<Config, ConfigError> {
-        let path = Config::path();
+        Config::load_from(&Config::path())
+    }
+
+    /// Load config from `path`.
+    ///
+    /// The config is a plain KEY=value env file, not TOML or similar. The
+    /// format is easy to edit by hand and matches the shell-script tool this
+    /// project replaced.
+    ///
+    /// The file is parsed into a map and never injected into the process
+    /// environment. The loop reloads the file every cycle, so the file must be
+    /// the only source of truth: a key deleted from it has to disappear on the
+    /// next load, not linger from an earlier one. The exception is
+    /// `DDNS_API_URL`, which may also come from the environment so tests can
+    /// point the agent at a mock server.
+    fn load_from(path: &Path) -> Result<Config, ConfigError> {
         if !path.exists() {
-            return Err(ConfigError::NotFound(path));
+            return Err(ConfigError::NotFound(path.to_path_buf()));
         }
 
-        // dotenvy::from_filename_override parses KEY=value, strips comments,
-        // and injects into the process environment.
-        dotenvy::from_filename_override(&path).map_err(|e| ConfigError::Parse(e.to_string()))?;
+        let values = dotenvy::from_filename_iter(path)
+            .and_then(|iter| iter.collect::<Result<HashMap<_, _>, _>>())
+            .map_err(|e| ConfigError::Parse(e.to_string()))?;
 
-        let username = require_env("DDNS_USERNAME")?;
-        let password = require_env("DDNS_PASSWORD")?;
-        let network = require_env("DDNS_NETWORK")?;
+        let username = require(&values, "DDNS_USERNAME")?;
+        let password = require(&values, "DDNS_PASSWORD")?;
+        let network = require(&values, "DDNS_NETWORK")?;
 
-        let update_interval = match std::env::var("UPDATE_INTERVAL") {
-            Ok(val) => parse_interval(&val)?,
-            Err(_) => 300,
+        let update_interval = match values.get("UPDATE_INTERVAL") {
+            Some(val) => parse_interval(val)?,
+            None => 300,
         };
 
-        let api_url = std::env::var("DDNS_API_URL").unwrap_or_else(|_| DEFAULT_API_URL.to_string());
+        let api_url = values
+            .get("DDNS_API_URL")
+            .cloned()
+            .or_else(|| std::env::var("DDNS_API_URL").ok())
+            .unwrap_or_else(|| DEFAULT_API_URL.to_string());
 
         Ok(Config {
             username,
@@ -126,10 +146,11 @@ pub(crate) fn parse_interval(val: &str) -> Result<u64, ConfigError> {
     Ok(n)
 }
 
-fn require_env(key: &'static str) -> Result<String, ConfigError> {
-    std::env::var(key)
-        .ok()
+fn require(values: &HashMap<String, String>, key: &'static str) -> Result<String, ConfigError> {
+    values
+        .get(key)
         .filter(|v| !v.is_empty())
+        .cloned()
         .ok_or(ConfigError::MissingField(key))
 }
 
@@ -190,6 +211,71 @@ mod tests {
         assert!(matches!(
             parse_interval(""),
             Err(ConfigError::InvalidInterval(_))
+        ));
+    }
+
+    // --- Config::load_from ---
+
+    /// Writes `contents` to a fresh temp file and returns its path.
+    fn write_config(name: &str, contents: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("ddns-agent-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(name);
+        std::fs::write(&path, contents).unwrap();
+        path
+    }
+
+    const VALID: &str = "\
+# comment
+DDNS_USERNAME=user@example.com
+DDNS_PASSWORD=secret
+DDNS_NETWORK=home
+";
+
+    #[test]
+    fn load_valid_config_with_default_interval() {
+        let path = write_config("valid", VALID);
+        let c = Config::load_from(&path).unwrap();
+        assert_eq!(c.username, "user@example.com");
+        assert_eq!(c.password, "secret");
+        assert_eq!(c.network, "home");
+        assert_eq!(c.update_interval, 300);
+    }
+
+    #[test]
+    fn load_reads_interval() {
+        let path = write_config("interval", &format!("{VALID}UPDATE_INTERVAL=120\n"));
+        assert_eq!(Config::load_from(&path).unwrap().update_interval, 120);
+    }
+
+    #[test]
+    fn load_missing_file_is_not_found() {
+        let path = std::env::temp_dir().join("ddns-agent-test-does-not-exist");
+        assert!(matches!(
+            Config::load_from(&path),
+            Err(ConfigError::NotFound(_))
+        ));
+    }
+
+    #[test]
+    fn key_removed_from_file_does_not_linger() {
+        // Regression: the config used to be injected into the process
+        // environment, so a key deleted from the file kept its old value.
+        let path = write_config("reload", VALID);
+        Config::load_from(&path).unwrap();
+        std::fs::write(&path, VALID.replace("DDNS_USERNAME=user@example.com\n", "")).unwrap();
+        assert!(matches!(
+            Config::load_from(&path),
+            Err(ConfigError::MissingField("DDNS_USERNAME"))
+        ));
+    }
+
+    #[test]
+    fn empty_value_is_missing() {
+        let path = write_config("empty", &VALID.replace("secret", ""));
+        assert!(matches!(
+            Config::load_from(&path),
+            Err(ConfigError::MissingField("DDNS_PASSWORD"))
         ));
     }
 

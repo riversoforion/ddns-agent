@@ -3,6 +3,9 @@ use std::process::Command;
 
 use crate::service::Mode;
 
+// Reverse-DNS label in the `io.github.<owner>.<project>` form usual for
+// GitHub-hosted projects. It also names the plist file, so changing it orphans
+// existing installs: the old plist stays loaded until it is booted out by hand.
 const LABEL: &str = "io.github.riversoforion.ddns-agent";
 const PLIST_TEMPLATE: &str =
     include_str!("../../assets/io.github.riversoforion.ddns-agent.plist.template");
@@ -113,6 +116,10 @@ pub fn uninstall(mode: Mode, yes: bool) -> Result<(), Box<dyn std::error::Error>
 
 // ---------------------------------------------------------------------------
 // launchctl helpers
+//
+// Uses the domain-based `bootstrap` / `bootout` / `print` subcommands. The
+// legacy `load` / `unload` are deprecated and often exit 0 even when they fail,
+// which makes reinstall error handling unreliable.
 // ---------------------------------------------------------------------------
 
 fn launchctl_domain(mode: Mode) -> String {

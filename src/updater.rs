@@ -31,6 +31,10 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
 pub(crate) fn run_loop(stop: Arc<AtomicBool>) -> Result<(), Box<dyn std::error::Error>> {
     let initial = Config::load()?;
 
+    // The unit is `Type=notify`, so systemd reports the service as started
+    // only after this call. Sending it after the config check means a bad
+    // config leaves the unit in `activating (auto-restart)` rather than
+    // showing `active (running)`. Outside systemd this is a no-op.
     #[cfg(target_os = "linux")]
     let _ = sd_notify::notify(&[sd_notify::NotifyState::Ready]);
 
@@ -97,6 +101,12 @@ pub(crate) fn run_loop(stop: Arc<AtomicBool>) -> Result<(), Box<dyn std::error::
 }
 
 /// Sleep for `secs` seconds, waking every second to check the stop flag.
+///
+/// Polling once a second is deliberate. Shutdown takes at most about a second,
+/// with no condvar, extra thread, or self-pipe. It also works the same way
+/// whether the flag is set by a Unix signal handler (where only async-signal-
+/// safe work is allowed, so signal-hook just stores to the flag) or by the
+/// Windows SCM control handler.
 fn signal_aware_sleep(secs: u64, stop: &Arc<AtomicBool>) {
     for _ in 0..secs {
         if stop.load(Ordering::Relaxed) {

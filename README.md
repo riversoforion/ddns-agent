@@ -8,7 +8,7 @@ A single native binary with no runtime dependencies. Runs as a background servic
 
 | Platform | Architecture | Service mechanism |
 |----------|-------------|-------------------|
-| macOS | aarch64, x86_64 | LaunchAgent (user) or LaunchDaemon (system) |
+| macOS | aarch64 (Apple Silicon) | LaunchAgent (user) or LaunchDaemon (system) |
 | Linux | x86_64, aarch64 | systemd (≥ 250) |
 | Windows | x86_64, aarch64 | Windows Service |
 
@@ -81,7 +81,9 @@ journalctl -u ddns-agent -f
 
 # Windows (PowerShell)
 Get-Service ddns-agent
-Get-Content "$env:PROGRAMDATA\ddns-agent\logs\updater.log" -Wait
+# Logs rotate daily (updater.log.YYYY-MM-DD); this follows the newest one
+Get-ChildItem "$env:PROGRAMDATA\ddns-agent\logs\updater.log.*" |
+    Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Wait
 ```
 
 ## Uninstallation
@@ -106,7 +108,7 @@ ddns-agent uninstall
 ddns-agent run
 ```
 
-Useful for testing config or verifying connectivity before installing as a service. Logs go to stderr. Press Ctrl-C to stop.
+Useful for testing config or verifying connectivity before installing as a service. Logs go to stdout. Press Ctrl-C to stop.
 
 ## Configuration
 

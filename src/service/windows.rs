@@ -167,8 +167,10 @@ pub fn run_service_dispatcher() -> Result<(), Box<dyn std::error::Error>> {
 
 fn service_main(_arguments: Vec<OsString>) {
     if let Err(e) = run_service() {
-        // Errors here can't be propagated; log to stderr (captured by SCM).
-        eprintln!("service error: {e}");
+        // Errors can't be propagated out of the SCM callback, and a service
+        // has no console for stderr, so the log file is the only place the
+        // cause (e.g. a missing config key) shows up.
+        tracing::error!("service stopped: {e}");
     }
 }
 

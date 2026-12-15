@@ -1,3 +1,15 @@
+//! systemd service installation.
+//!
+//! The unit (see `assets/ddns-agent.service.template`) runs the agent with
+//! `DynamicUser=yes`. The agent needs no privileges beyond outbound HTTPS, so
+//! it gets a throwaway unprivileged UID instead of root. That UID can't read
+//! the root-only config, so the unit passes the config in with
+//! `LoadCredential=` (see `config::linux_path`). As a result, config edits take
+//! effect only after `systemctl restart`, unlike on macOS and Windows.
+//!
+//! Only systemd is supported. Other init systems can run `ddns-agent run` in
+//! the foreground under their own supervisor.
+
 use std::path::PathBuf;
 use std::process::Command;
 

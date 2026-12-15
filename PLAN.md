@@ -2,7 +2,9 @@
 
 ## Context
 
-The current project wraps a shell script inside an Apple-native container (macOS 26+ only) to isolate DNS — the fear being that a host using OpenDNS for filtering couldn't resolve `updates.opendns.com`. A native Rust binary eliminates the container entirely by using its own DNS stack (hardcoded to 1.1.1.1 / 8.8.8.8), drops the macOS 26+ requirement, and extends support to Windows and Linux natively. The functional core is trivial (~150 lines of shell to translate). The complexity budget is the service registration layer on each platform.
+The current project wraps a shell script inside an Apple-native container (macOS 26+ only) to isolate DNS — the fear being that a host using OpenDNS for filtering couldn't resolve `updates.opendns.com`. A native Rust binary eliminates the container entirely, drops the macOS 26+ requirement, and extends support to Windows and Linux natively. The functional core is trivial (~150 lines of shell to translate). The complexity budget is the service registration layer on each platform.
+
+DNS isolation turned out to be unnecessary: OpenDNS filtering doesn't block its own update endpoint, so the binary uses the system resolver. Hardcoding public resolvers would also break on networks that block outbound DNS.
 
 **Feasibility: High. Effort: Low (1–2 days of implementation, 1 day CI).**
 
