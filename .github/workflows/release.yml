@@ -9,8 +9,20 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # Fail fast, before the slow build and notarization, if a stable release has
+  # no dated changelog entry. Prerelease tags (containing '-') skip this.
+  changelog:
+    name: Check changelog
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Require dated changelog entry
+        if: ${{ !contains(github.ref_name, '-') }}
+        run: .github/scripts/changelog-section.sh "${GITHUB_REF_NAME#v}" > /dev/null
+
   build:
     name: Build — ${{ matrix.target }}
+    needs: changelog
     runs-on: ${{ matrix.os }}
     # Only the macOS job gets the signing secrets.
     environment: ${{ matrix.sign && 'release' || '' }}
@@ -146,9 +158,18 @@ jobs:
           path: artifacts
           merge-multiple: true
 
+      - name: Extract release notes from changelog
+        id: notes
+        if: ${{ !contains(github.ref_name, '-') }}
+        run: |
+          .github/scripts/changelog-section.sh "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes.md"
+          echo "path=$RUNNER_TEMP/notes.md" >> "$GITHUB_OUTPUT"
+
       - name: Create release and upload assets
         uses: softprops/action-gh-release@v3
         with:
           files: artifacts/*
-          generate_release_notes: true
+          # Stable releases use the changelog; prereleases get generated notes.
+          body_path: ${{ steps.notes.outputs.path }}
+          generate_release_notes: ${{ contains(github.ref_name, '-') }}
           prerelease: ${{ contains(github.ref_name, '-') }}
