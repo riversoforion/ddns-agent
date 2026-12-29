@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-28
+## [1.0.0] - 2026-12-29
 
 First stable release. ddns-agent is a rewrite in Rust that ships as a single native binary with no runtime dependencies.
 
