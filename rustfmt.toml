@@ -1,0 +1,5 @@
+# Disable trailing commas after block match arms.
+# macOS and Linux rustfmt disagree on this default: macOS adds them, Linux does not.
+# This option requires nightly rustfmt — run `cargo +nightly fmt` locally and
+# the CI fmt job uses dtolnay/rust-toolchain@nightly accordingly.
+trailing_comma = "Vertical"

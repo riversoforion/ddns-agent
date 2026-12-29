@@ -1,0 +1,25 @@
+# Rust
+target/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+
+# VS Code
+*.code-workspace
+
+# JetBrains
+.idea/
+
+# Claude Code
+.claude/settings.local.json

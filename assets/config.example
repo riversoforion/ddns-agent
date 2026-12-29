@@ -1,23 +1,27 @@
-# OpenDNS / Umbrella Dynamic Network Update — Configuration
+# ddns-agent — Configuration
 #
-# Copy this file to /etc/opendns-updater/config and fill in your credentials.
+# Copy this file to /etc/ddns-agent/config and fill in your credentials.
 #
 # SECURITY: After creating the file, lock it down:
-#   sudo chmod 600 /etc/opendns-updater/config
-#   sudo chown root:wheel /etc/opendns-updater/config
+#   sudo chmod 600 /etc/ddns-agent/config
+#   sudo chown root:root  /etc/ddns-agent/config   # Linux
+#   sudo chown root:wheel /etc/ddns-agent/config   # macOS (LaunchDaemon)
+#
+# On Linux, systemd hands the service a private copy of this file at start,
+# so run `sudo systemctl restart ddns-agent` after editing it.
 #
 # Format: KEY=value  (no spaces around =, no quotes required for simple values)
 # Lines starting with # are ignored.
 
 # Your OpenDNS / Umbrella dashboard login email
-OPENDNS_USERNAME=your@email.com
+DDNS_USERNAME=your@email.com
 
 # Your OpenDNS / Umbrella dashboard password
-OPENDNS_PASSWORD=yourpassword
+DDNS_PASSWORD=yourpassword
 
 # The network label from your Umbrella dashboard (Settings > Networks)
 # This is a label you assigned — not a domain name.
-OPENDNS_NETWORK=your-network-label
+DDNS_NETWORK=your-network-label
 
 # How often to check, in seconds. Default: 300 (5 minutes).
 # Do not set below 60 — Umbrella will flag excessive updates as abuse.

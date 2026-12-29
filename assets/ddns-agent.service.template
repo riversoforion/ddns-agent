@@ -1,0 +1,18 @@
+[Unit]
+Description=DDNS Agent — OpenDNS / Umbrella dynamic IP updater
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+ExecStart=__BINARY__ run
+Restart=on-failure
+RestartSec=10
+DynamicUser=yes
+# The config is root-only (0600), which the dynamic user cannot read. systemd
+# copies it into $CREDENTIALS_DIRECTORY at start, readable only by this
+# service. Requires systemd >= 250. Restart the service after editing it.
+LoadCredential=config:/etc/ddns-agent/config
+
+[Install]
+WantedBy=multi-user.target

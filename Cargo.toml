@@ -1,0 +1,41 @@
+[package]
+name = "ddns-agent"
+version = "1.0.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/riversoforion/ddns-agent"
+
+[[bin]]
+name = "ddns-agent"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+dotenvy = "0.15"
+# Blocking client: no async runtime needed for one request per cycle.
+# rustls instead of native-tls: no OpenSSL runtime dependency on Linux, so a
+# single binary per target runs on any glibc distro and cross-compiles simply.
+reqwest = { version = "0.13", features = [
+  "blocking",
+  "rustls",
+  "query",
+], default-features = false }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+signal-hook = "0.4"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+dirs-next = "2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+sd-notify = "0.5"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-service = "0.8"
+tracing-appender = "0.2"
+
+[build-dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
